@@ -193,7 +193,8 @@ function resize(){ const r=cv.parentElement.getBoundingClientRect(), dpr=window.
   cv.width=Math.floor(r.width*dpr); cv.height=Math.floor(r.height*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); S.cam.focal=Math.min(r.width,r.height)*0.62; draw(); }
 function rotate(x,y,z){ const ca=Math.cos(S.cam.az),sa=Math.sin(S.cam.az),ce=Math.cos(S.cam.el),se=Math.sin(S.cam.el);
   const x1=x*ca+z*sa, z1=-x*sa+z*ca, y1=y; return [x1, y1*ce-z1*se, y1*se+z1*ce]; }
-function proj(p,r){ const rp=rotate(p[0],p[1],p[2]); const d=S.cam.dist-rp[2]; return [r.width/2+S.cam.focal*rp[0]/d, (r.height-PLOT_H)/2-S.cam.focal*rp[1]/d, rp[2]]; }
+function proj(p,r){ const rp=rotate(p[0],p[1],p[2]); const d=S.cam.dist-rp[2]; const hh=S.showPlot?PLOT_H:0;
+  return [r.width/2+S.cam.focal*rp[0]/d, (r.height-hh)/2-S.cam.focal*rp[1]/d, rp[2]]; }
 
 //---------------------------- 描画 ----------------------------
 function draw(){
@@ -250,7 +251,7 @@ function drawPlots(r){
   drawCurvePlot(PX,y0+halfH+8,PW,halfH,'τ(t)', 'var(--accent2)', s=>s.tau, Math.max(0.3,tauMax));
   // 現在の t
   const xc=PX + (S.tNorm)*PW;
-  ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(xc, y0-2); ctx.lineTo(xc, y0+2*halfH+8+halfH); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(xc, y0-2); ctx.lineTo(xc, y0+2*halfH+8); ctx.stroke();
 }
 function drawCurvePlot(X,Y,W,H,label,col,getVal,max){
   // 0 line
