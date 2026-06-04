@@ -133,7 +133,7 @@ const CURVES={
     c:t=>[1.5*Math.cos(t),0,0.8*Math.sin(t)],
     note:'平面の楕円（長軸 1.5、短軸 0.8）。τ=0、κ は周期的に変化（端で最大、軸で最小）。' },
   helix:    { label:'ヘリックス', dist:5.4, t0:-3*Math.PI, t1:3*Math.PI, periodic:false,
-    c:t=>[0.9*Math.cos(t),0.18*t,0.9*Math.sin(t)],
+    c:t=>[0.9*Math.sin(t),0.18*t,0.9*Math.cos(t)],  // 右手系で τ=+h/(R²+h²)>0
     note:'円柱螺旋。κ=R/(R²+h²), τ=h/(R²+h²) で<b>ともに一定</b>。Frenet 標構が一様な τ で回転する典型例。' },
   viviani:  { label:'ヴィヴィアーニ', dist:4.8, t0:-Math.PI, t1:Math.PI, periodic:true,
     c:t=>{const R=1.2; return [R*Math.cos(t)*Math.cos(t), R*Math.sin(t)*Math.cos(t), R*Math.sin(t)];},
@@ -151,7 +151,8 @@ function der(c,t,n){
   if(n===1){ const a=c(t+dh),b=c(t-dh); return [(a[0]-b[0])/(2*dh),(a[1]-b[1])/(2*dh),(a[2]-b[2])/(2*dh)]; }
   if(n===2){ const a=c(t+dh),b=c(t),d=c(t-dh); return [(a[0]-2*b[0]+d[0])/(dh*dh),(a[1]-2*b[1]+d[1])/(dh*dh),(a[2]-2*b[2]+d[2])/(dh*dh)]; }
   if(n===3){ const h=2*dh; const a=c(t+h),b=c(t-h),c1=c(t+2*h),d=c(t-2*h);
-    return [(d[0]-2*b[0]+2*a[0]-c1[0])/(2*h*h*h),(d[1]-2*b[1]+2*a[1]-c1[1])/(2*h*h*h),(d[2]-2*b[2]+2*a[2]-c1[2])/(2*h*h*h)]; }
+    // 中心差分の標準公式: f'''(t) ≈ (f(t+2h) − 2f(t+h) + 2f(t−h) − f(t−2h)) / (2h³)
+    return [(c1[0]-2*a[0]+2*b[0]-d[0])/(2*h*h*h),(c1[1]-2*a[1]+2*b[1]-d[1])/(2*h*h*h),(c1[2]-2*a[2]+2*b[2]-d[2])/(2*h*h*h)]; }
 }
 function frenetAt(t){
   const v=der(cT,t,1), a=der(cT,t,2), j=der(cT,t,3);
@@ -199,6 +200,7 @@ function proj(p,r){ const rp=rotate(p[0],p[1],p[2]); const d=S.cam.dist-rp[2]; c
 //---------------------------- 描画 ----------------------------
 function draw(){
   const r=cv.parentElement.getBoundingClientRect(); ctx.clearRect(0,0,r.width,r.height);
+  if(SAMPLES.length===0) return;  // 初期化中（SAMPLES 未充填）には何も描かない
   drawCurve(r); if(S.showPlane) drawNormalPlane(r); if(S.showFrame||S.showH) drawFrameAndH(r); drawPointP(r);
   if(S.showPlot) drawPlots(r);
   updateRO();
@@ -312,7 +314,7 @@ function frame(now){ const dt=Math.min(0.05,(now-last)/1000); last=now; let need
   if(S.spin && !dragging){ S.cam.az+=0.004; need=true; }
   if(need) draw(); requestAnimationFrame(frame);
 }
-bindUI(); resize(); loadCurve('helix'); requestAnimationFrame(frame);
+bindUI(); loadCurve('helix'); resize(); requestAnimationFrame(frame);  // SAMPLES を resize/draw より先に充填
 </script>
 </body>
 </html>
