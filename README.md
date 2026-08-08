@@ -8,10 +8,16 @@
 
 **デモ一覧:** https://nagajin.github.io/differential-geometry-demos/
 
+**研究室見学（オープンキャンパス）用の入口:** https://nagajin.github.io/differential-geometry-demos/open-campus.html
+— 「曲面上の三角形の面積と内角の和について」の話に合わせて 3 本をスライド順に並べたページ。
+
 | デモ | 内容 | リンク |
 |---|---|---|
+| 地球の上の最短経路 | 大圏航路と航程線、実在都市の球面三角形 | [great-circle-routes.html](https://nagajin.github.io/differential-geometry-demos/great-circle-routes.html) |
 | 曲面の曲率ビジュアライザ | ガウス曲率・平均曲率・主曲率と主方向 | [curvature-visualizer.html](https://nagajin.github.io/differential-geometry-demos/curvature-visualizer.html) |
 | 測地線と Gauss–Bonnet の定理 | 測地線三角形と $\iint K\,dA=\Sigma\theta-\pi$ | [gauss-bonnet.html](https://nagajin.github.io/differential-geometry-demos/gauss-bonnet.html) |
+| 測地線の広がりとヤコビ場 | 直交する 2 測地線は交わるか／$Y''+R(Y)=0$ | [geodesic-spread.html](https://nagajin.github.io/differential-geometry-demos/geodesic-spread.html) |
+| 二等辺三角形の底辺くらべ | 3 空間の余弦定理と $b_s<b_e<b_h$ | [isosceles-base.html](https://nagajin.github.io/differential-geometry-demos/isosceles-base.html) |
 | Theorema Egregium（驚異の定理） | カテノイド↔ヘリコイドの等長変形 | [theorema-egregium.html](https://nagajin.github.io/differential-geometry-demos/theorema-egregium.html) |
 | 3大積分定理ビジュアライザ | グリーン・ストークス・ガウス発散 | [integral-theorems.html](https://nagajin.github.io/differential-geometry-demos/integral-theorems.html) |
 
@@ -55,6 +61,36 @@ $$\iint_T K\, dA = \big(\theta_A+\theta_B+\theta_C\big) - \pi$$
 - **ガウス発散** (3D): $\iint_{\partial V}\mathbf{F}\cdot\mathbf{n}\,dA=\iiint_V(\mathrm{div}\,\mathbf{F})\,dV$
 - 場（回転場／動径場／混合場／変化場）・領域・サイズを切替、場の矢印と被積分量を可視化
 - いずれも一般化ストークスの定理 $\int_{\partial\Omega}\omega=\int_\Omega d\omega$ の特別な場合として提示
+
+### 5. 測地線の広がりとヤコビ場 (`geodesic-spread.html`)
+
+「曲面 $M$ 上のある最短線 $l_0$ に直交する 2 つの最短線 $l_1, l_2$ は交わるか？」を、平面・球面・双曲平面の 3 面同時比較で観察します。
+
+- $l_0$ に沿った **Fermi 座標** $(a,s)$ で 3 空間を統一。球面は「赤道と経線」、双曲平面は双曲面モデルを**ポアンカレ円板**に射影して描画
+- $l_1, l_2$ の距離は閉じた式で**厳密**に計算（数値積分なし）：
+  $\mathbb{R}^2$ で $D=d$、$S^2(r)$ で $\cos\frac{D}{r}=\cos^2\frac{s}{r}\cos\frac{d}{r}+\sin^2\frac{s}{r}$、$H^2(r)$ で $\cosh\frac{D}{r}=\cosh^2\frac{s}{r}\cosh\frac{d}{r}-\sinh^2\frac{s}{r}$
+- これに**ヤコビ場** $Y''+R(Y)=0$ の解 $Y=d,\ d\cos\frac{s}{r},\ d\cosh\frac{s}{r}$ を破線で重ねる。$d$ を小さくすると 2 本が重なり、ヤコビ場が「微小な隔たりの 1 次近似」であることが見える
+- 球面では $s=\pi r/2$（北極＝**共役点**）で $Y=0$、すなわち必ず交わる。平面と双曲平面では $Y$ は決して 0 にならない
+
+### 6. 二等辺三角形の底辺くらべ (`isosceles-base.html`)
+
+頂角 $\alpha$・斜辺 $a$ を共通に取った二等辺三角形を $\mathbb{R}^2$, $S^2(1)$, $H^2(1)$ で同時に作り、底辺の長さを比較します。
+
+- 各空間の余弦定理を実数値で表示：$b^2=2a^2(1-\cos\alpha)$、$\cos b=\cos^2 a+\sin^2 a\cos\alpha$、$\cosh b=\cosh^2 a-\sinh^2 a\cos\alpha$
+- 半角に直すと 3 式が同じ形にそろう：
+  $\dfrac{b_e}{2}=a\sin\dfrac{\alpha}{2}$、$\sin\dfrac{b_s}{2}=\sin a\,\sin\dfrac{\alpha}{2}$、$\sinh\dfrac{b_h}{2}=\sinh a\,\sin\dfrac{\alpha}{2}$。
+  $\sin x<x<\sinh x$ より **すべての $\alpha, a$ で $b_s<b_e<b_h$**
+- 底角 $\beta$（$\cos\beta=\tan\frac b2\cot a$ / $\tanh\frac b2\coth a$）と内角の和 $\alpha+2\beta$ を表示し、$\pi$ との差がそのまま曲面積（Gauss–Bonnet）になることも確認できる
+- 球面は 3D（頂点＝北極、斜辺＝経線）、双曲平面はポアンカレ円板（頂点＝円板の中心）。頂角 $\alpha$ に対する底辺のグラフつき
+
+### 7. 地球の上の最短経路 (`great-circle-routes.html`)
+
+「曲面の上でまっすぐとは何か」を、飛行機の航路という身近な題材で導入するデモ。地球儀とメルカトル図法の地図を並べて表示します（海岸線は描かず、緯線・経線と都市 18 点の略図）。
+
+- **最短経路くらべ**: 大圏航路（球面の測地線）と航程線（等角航路＝メルカトル図で直線になる曲線）の 2 本を同時に描き、長さを比較。東京→ロンドンは 9,559 km に対し 11,294 km（+18.2%）で、最短経路は**北緯 70.9°＝北極圏の中**まで上がる
+- **球面三角形**: 実在の 3 都市を最短経路で結び、内角・内角の和・角超過・面積を表示。東京–ロンドン–ニューヨークで内角の和 230.46°、面積 3,574 万 km²（地球全表面の 7.0%）。角超過 (rad) と 面積/$r^2$ が一致することを画面上で検算でき、**系 2（$\alpha+\beta+\gamma=\pi+$ 曲面積$/r^2$）そのもの**になっている
+- 航程線は等長緯度 $\psi=\ln\tan(\pi/4+\varphi/2)$ について線形なので解析的に求まる。長さは $R\sqrt{\Delta\varphi^2+q^2\Delta\lambda^2}$、$q=\Delta\varphi/\Delta\psi$
+- 日付変更線をまたぐ経路は、経度を連続化したうえで $\pm360°$ ずらした複製を地図矩形でクリップして描画
 
 ## 数値解法（共通方針）
 

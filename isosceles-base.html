@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>二等辺三角形の底辺くらべ — 微分幾何デモ</title>
+<style>
+  :root {
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --border:#2a323d;
+    --text:#d6dde6; --muted:#9ba7b6; --accent:#4ea1ff; --accent2:#ffb454;
+    --good:#5ad19a; --bad:#ff7b7b;
+    --c-e:#c8d2de; --c-s:#ff9f45; --c-h:#6bb6ff;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; min-height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif; }
+  #app { display:flex; flex-direction:column; min-height:100vh; padding:12px 14px 18px; gap:10px; }
+
+  h1 { font-size:17px; margin:0 0 3px; }
+  .sub { color:var(--muted); font-size:11.5px; margin:0; line-height:1.5; }
+  .nav { font-size:11px; margin:5px 0 0; color:var(--muted); }
+  .nav a { color:var(--accent); text-decoration:none; }
+  .nav a:hover { text-decoration:underline; }
+  .quest { background:linear-gradient(90deg,rgba(78,161,255,.14),rgba(78,161,255,.03));
+    border:1px solid #2f4a6b; border-left:4px solid var(--accent); border-radius:8px;
+    padding:7px 12px; margin-top:7px; font-size:13.5px; line-height:1.55; }
+  .quest b { color:var(--accent); }
+
+  #panels { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; min-height:330px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+  .card > h2 { font-size:12.5px; margin:0; padding:8px 11px 7px; font-weight:600;
+    border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .card > h2 .k { font-size:11px; font-weight:500; color:var(--muted); }
+  .card.e > h2 { color:var(--c-e); } .card.s > h2 { color:var(--c-s); } .card.h > h2 { color:var(--c-h); }
+  .cv-wrap { flex:1 1 auto; position:relative; min-height:290px; }
+  canvas.scene { display:block; width:100%; height:100%;
+    background:radial-gradient(circle at 50% 45%,#131a24 0%,#0e1116 74%); touch-action:none; }
+  .card.s canvas.scene { cursor:grab; } .card.s canvas.scene:active { cursor:grabbing; }
+  canvas:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid #ffd166; outline-offset:2px; }
+  .readout { flex:0 0 auto; border-top:1px solid var(--border); padding:7px 11px 9px;
+    font-size:12px; font-variant-numeric:tabular-nums; }
+  .readout .row1 { display:flex; justify-content:space-between; align-items:baseline; }
+  .readout .row1 span:first-child { color:var(--muted); font-size:11px; }
+  .readout .val { font-size:17px; font-weight:600; }
+  .card.e .val { color:var(--c-e); } .card.s .val { color:var(--c-s); } .card.h .val { color:var(--c-h); }
+  .readout .sum { margin-top:3px; font-size:11px; color:var(--muted); }
+  .readout .sum b { font-weight:600; }
+  .card.s .sum b { color:var(--accent2); } .card.h .sum b { color:var(--c-h); }
+
+  #mid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:1080px){ #mid { grid-template-columns:1fr; } #panels { grid-template-columns:1fr; min-height:0; } .cv-wrap { flex:0 0 auto; height:320px; min-height:0; } }
+  .box { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:9px 12px 11px; }
+  .box h2 { font-size:12px; margin:0 0 7px; color:var(--accent); font-weight:600; }
+  #cv-bars { display:block; width:100%; height:150px; }
+  #cv-graph { display:block; width:100%; height:190px; }
+
+  #lower { display:grid; grid-template-columns:1fr 340px; gap:10px; }
+  @media (max-width:1080px){ #lower { grid-template-columns:1fr; } }
+  .group { background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:11px 12px; }
+  .group h2 { font-size:12px; margin:0 0 9px; color:var(--accent); font-weight:600; }
+  label.row { display:flex; align-items:center; justify-content:space-between; gap:9px; margin:9px 0; font-size:12px; }
+  label.row span.lab { color:var(--muted); flex:0 0 auto; }
+  label.row span.val { color:var(--text); font-variant-numeric:tabular-nums; min-width:74px; text-align:right; }
+  input[type=range] { flex:1; accent-color:var(--accent); min-width:0; }
+  button { background:#233040; color:var(--text); border:1px solid var(--border); border-radius:8px;
+    padding:7px 9px; font-size:11.5px; cursor:pointer; font-family:inherit; transition:background .12s,border-color .12s; }
+  button:hover { background:#2c3c50; border-color:#3a4a5e; }
+  .preset-grid { display:grid; grid-template-columns:1fr; gap:6px; }
+  .hint { color:var(--muted); font-size:11px; line-height:1.6; margin-top:7px; }
+  .fml { background:#0e1116; border:1px solid var(--border); border-radius:8px; padding:8px 10px;
+    font-size:12px; line-height:1.85; font-variant-numeric:tabular-nums; margin-bottom:8px; }
+  .fml .nm { display:inline-block; min-width:52px; }
+  .fml .ce { color:var(--c-e); } .fml .cs { color:var(--c-s); } .fml .ch { color:var(--c-h); }
+  .fml .num { color:var(--accent2); }
+  .concl { background:rgba(90,209,154,.10); border:1px solid #2f5c47; border-radius:8px;
+    padding:8px 10px; font-size:12.5px; line-height:1.7; color:var(--good); font-weight:600; text-align:center; }
+  code { background:#0e1116; padding:1px 5px; border-radius:4px; color:var(--accent2); font-size:11px; }
+  hr.sep { border:none; border-top:1px solid var(--border); margin:9px 0; }
+
+  /* ================= 発表（プロジェクタ）モード ================= */
+  #scenebar { display:flex; align-items:center; gap:12px; background:#1a2230; border:1px solid var(--border);
+    border-left:4px solid var(--accent2); border-radius:8px; padding:6px 12px; font-size:12.5px; margin-top:7px; }
+  #scenebar .no { color:var(--accent2); font-weight:700; font-variant-numeric:tabular-nums; flex:0 0 auto; }
+  #scenebar .cap { flex:1 1 auto; line-height:1.5; }
+  #scenebar .hintk { flex:0 0 auto; color:var(--muted); font-size:11px; }
+  #keybar { display:flex; flex-wrap:wrap; gap:5px 18px; font-size:11px; color:var(--muted); padding:4px 2px 0; }
+  kbd { background:#233040; border:1px solid var(--border); border-bottom-width:2px; border-radius:5px;
+    padding:1px 6px; font-family:inherit; font-size:.92em; color:var(--text); margin-right:4px; }
+  #help { position:fixed; inset:0; background:rgba(8,10,14,.9); z-index:50; display:none;
+    align-items:center; justify-content:center; }
+  #help.on { display:flex; }
+  #help .inner { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:22px 28px; }
+  #help h3 { margin:0 0 14px; font-size:19px; color:var(--accent); }
+  #help table { border-collapse:collapse; font-size:16px; }
+  #help td { padding:6px 14px 6px 0; }
+  #help td:first-child { white-space:nowrap; }
+  #help .close { margin-top:14px; font-size:13px; color:var(--muted); }
+
+  body.present #app { height:100vh; overflow:hidden; padding:10px 16px 6px; gap:8px; }
+  /* 問題文はスライド側にあるので、投影時は場面の説明に任せて図に場所を譲る */
+  body.present header .sub, body.present .nav, body.present .hint,
+  body.present .quest { display:none; }
+  body.present h1 { font-size:21px; }
+  body.present #scenebar { font-size:20px; padding:11px 16px; }
+  body.present #scenebar .hintk { font-size:14px; }
+  body.present #keybar { font-size:14px; }
+  body.present .card > h2 { font-size:17px; padding:10px 14px 9px; }
+  body.present .card > h2 .k { font-size:14px; }
+  body.present .readout { padding:9px 14px 11px; }
+  body.present .readout .row1 span:first-child { font-size:14px; }
+  body.present .readout .val { font-size:27px; }
+  body.present .readout .sum { font-size:14px; margin-top:5px; }
+  body.present .box h2, body.present .group h2 { font-size:16px; }
+  body.present button { font-size:16px; padding:11px 12px; }
+  body.present label.row { font-size:15px; }
+  body.present label.row span.val { font-size:16px; min-width:84px; }
+  body.present input[type=range] { height:26px; }
+  body.present #cv-bars { height:172px; }
+  body.present #cv-graph { height:172px; }
+  /* 画面 1 枚に収める：式の詳細とプリセットは場面送りが代わりになるので投影時は隠す */
+  body.present #box-formulas, body.present #grp-presets { display:none; }
+  /* 図のパネルが残り高さを吸収するようにして、1 画面から溢れないようにする */
+  body.present #panels { flex:1 1 auto; min-height:0; }
+  body.present header, body.present #mid, body.present #lower, body.present #keybar { flex:0 0 auto; }
+  body.present .cv-wrap { min-height:210px; }
+  body.present #lower { grid-template-columns:1fr; }
+  body.present #ctl { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; align-items:center; }
+  body.present #ctl h2 { grid-column:1 / -1; margin:0; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<header>
+  <h1>二等辺三角形の底辺くらべ — 平面・球面・双曲平面</h1>
+  <p class="sub">同じ頂角 &alpha;・同じ斜辺 a の二等辺三角形を 3 つの世界で作ると、底辺の長さはどう変わるか。</p>
+  <p class="nav">▸ <a href="https://nagajin.github.io/differential-geometry-demos/">デモ一覧</a> &nbsp;/&nbsp;
+    <a href="geodesic-spread.html">測地線の広がりとヤコビ場</a> &nbsp;/&nbsp;
+    <a href="gauss-bonnet.html">測地線と Gauss–Bonnet</a></p>
+  <div class="quest"><b>問題</b>　&#8477;<sup>2</sup>, S<sup>2</sup>(1), H<sup>2</sup>(1) 上で，各々，頂角 &alpha;，斜辺の長さ a の二等辺三角形を考える。これらの二等辺三角形の底辺の長さを比較せよ。</div>
+  <div id="scenebar">
+    <span class="no" id="sc-no">1 / 6</span>
+    <span class="cap" id="sc-cap">—</span>
+    <span class="hintk"><kbd>→</kbd>次へ　<kbd>←</kbd>戻る　<kbd>H</kbd>キー一覧</span>
+  </div>
+</header>
+
+<div id="panels">
+  <section class="card s">
+    <h2><span>球面 S<sup>2</sup>(1)</span><span class="k">K &gt; 0</span></h2>
+    <div class="cv-wrap"><canvas id="cv-s" class="scene" tabindex="0" role="application"
+      aria-label="球面上の二等辺三角形。北極を頂点とし、2 本の経線を斜辺とします。ドラッグで回転できます。"></canvas></div>
+    <div class="readout">
+      <div class="row1"><span>底辺 b<sub>s</sub></span><span class="val" id="v-s">—</span></div>
+      <div class="sum" id="sum-s">—</div>
+    </div>
+  </section>
+
+  <section class="card e">
+    <h2><span>平面 &#8477;<sup>2</sup></span><span class="k">K = 0</span></h2>
+    <div class="cv-wrap"><canvas id="cv-e" class="scene" role="img"
+      aria-label="平面上の二等辺三角形"></canvas></div>
+    <div class="readout">
+      <div class="row1"><span>底辺 b<sub>e</sub></span><span class="val" id="v-e">—</span></div>
+      <div class="sum" id="sum-e">—</div>
+    </div>
+  </section>
+
+  <section class="card h">
+    <h2><span>双曲平面 H<sup>2</sup>(1)</span><span class="k">K &lt; 0</span></h2>
+    <div class="cv-wrap"><canvas id="cv-h" class="scene" role="img"
+      aria-label="ポアンカレ円板で表した双曲平面上の二等辺三角形。円板の中心を頂点とします。"></canvas></div>
+    <div class="readout">
+      <div class="row1"><span>底辺 b<sub>h</sub></span><span class="val" id="v-h">—</span></div>
+      <div class="sum" id="sum-h">—</div>
+    </div>
+  </section>
+</div>
+
+<div id="mid">
+  <div class="box">
+    <h2>底辺の長さくらべ（同じ縮尺で並べたもの）</h2>
+    <canvas id="cv-bars" role="img" aria-label="3 つの底辺の長さを同じ縮尺の棒で比較した図"></canvas>
+  </div>
+  <div class="box">
+    <h2>頂角 &alpha; を動かしたときの底辺 b（斜辺 a は固定）</h2>
+    <canvas id="cv-graph" role="img" aria-label="頂角に対する底辺の長さのグラフ。球面が最も短く、双曲平面が最も長くなります。"></canvas>
+  </div>
+</div>
+
+<div id="lower">
+  <div class="box" id="box-formulas">
+    <h2>余弦定理から底辺を求める</h2>
+    <div class="fml" id="fml-cos">—</div>
+    <h2>半角で整理すると 3 つの式がそろう</h2>
+    <div class="fml" id="fml-half">—</div>
+    <div class="concl" id="concl">—</div>
+    <div class="hint">
+      下段の 3 式は右辺の <code>sin(α/2)</code> が共通で、左右の違いは <b>a か sin a か sinh a か</b> だけです。
+      <code>sin x &lt; x &lt; sinh x</code>（x &gt; 0）と sin, sinh の単調性から
+      <b>すべての &alpha;, a に対して b<sub>s</sub> &lt; b<sub>e</sub> &lt; b<sub>h</sub></b> が従います。
+      スライドは &alpha; = &pi;/3, a = &pi;/6 の場合を余弦定理で直接計算していますが、一般に成り立つということです。
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="group" id="ctl">
+      <h2>操作</h2>
+      <div class="btn-row" style="display:flex;gap:6px">
+        <button id="btn-present" style="flex:1">発表モード</button>
+        <button id="btn-full" style="flex:1">全画面</button>
+      </div>
+      <label class="row"><span class="lab">頂角 &alpha;</span>
+        <input id="sl-al" type="range" min="10" max="170" step="0.1" value="60">
+        <span class="val" id="sl-al-v">60.0°</span></label>
+      <label class="row"><span class="lab">斜辺 a</span>
+        <input id="sl-a" type="range" min="0.15" max="1.5708" step="0.005" value="1.20">
+        <span class="val" id="sl-a-v">1.200</span></label>
+      <div class="hint">球面パネルはドラッグで回転できます。双曲平面はポアンカレ円板（角度は正しく、縁に近いほど実際は遠い）で、円板の中心を頂点に取っています。</div>
+    </div>
+
+    <div class="group" id="grp-presets">
+      <h2>スライドの場面を再現</h2>
+      <div class="preset-grid">
+        <button data-al="60" data-a="0.5235988">問題の設定　&alpha; = &pi;/3, a = &pi;/6</button>
+        <button data-al="60" data-a="1.5707963">問 1　&alpha; = &pi;/3, a = &pi;/2（底角がちょうど 90°）</button>
+        <button data-al="90" data-a="1.5707963">問 2　&alpha; = &pi;/2, a = &pi;/2（八分球の正三角形）</button>
+        <button data-al="80" data-a="1.3590796">問 3　内角 4&pi;/9 の正三角形（曲面積 &pi;/3）</button>
+        <button id="btn-equi">問 4　いまの a で球面が正三角形になる &alpha;</button>
+      </div>
+      <div class="hint">「問題の設定」では 3 本の棒がほとんど同じ長さに見えます。a を大きくすると差がはっきりします。
+        問 4 のボタンはどの a でも &alpha; &gt; 60° になり、球面の正三角形の内角が必ず &pi;/3 を超えることが確かめられます
+        （&alpha; は <code>sin(α/2) = 1/(2cos(a/2))</code> の解）。</div>
+    </div>
+  </div>
+</div>
+
+<div id="keybar">
+  <span><kbd>→</kbd><kbd>←</kbd>場面を進む／戻る</span>
+  <span><kbd>Space</kbd>次へ</span>
+  <span><kbd>1</kbd>–<kbd>6</kbd>場面を直接</span>
+  <span><kbd>↑</kbd><kbd>↓</kbd>斜辺 a</span>
+  <span><kbd>Shift</kbd>+<kbd>→</kbd>頂角 α</span>
+  <span><kbd>R</kbd>最初から</span>
+  <span><kbd>P</kbd>発表モード</span>
+  <span><kbd>F</kbd>全画面</span>
+  <span><kbd>H</kbd>キー一覧</span>
+</div>
+</div>
+
+<div id="help"><div class="inner">
+  <h3>キーボード操作</h3>
+  <table>
+    <tr><td><kbd>→</kbd> / <kbd>←</kbd> / <kbd>Space</kbd></td><td>場面を進む / 戻る（プレゼン用リモコンでも動きます）</td></tr>
+    <tr><td><kbd>1</kbd> … <kbd>6</kbd></td><td>その場面へ直接とぶ</td></tr>
+    <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>斜辺 a を変える</td></tr>
+    <tr><td><kbd>Shift</kbd> + <kbd>→</kbd> / <kbd>←</kbd></td><td>頂角 &alpha; を変える</td></tr>
+    <tr><td><kbd>E</kbd></td><td>いまの a で球面が正三角形になる &alpha; にする（問 4）</td></tr>
+    <tr><td><kbd>R</kbd></td><td>最初の場面に戻す</td></tr>
+    <tr><td><kbd>0</kbd></td><td>球面の視点を戻す</td></tr>
+    <tr><td><kbd>P</kbd></td><td>発表モード（文字を大きく・説明を隠す）</td></tr>
+    <tr><td><kbd>F</kbd></td><td>全画面表示</td></tr>
+    <tr><td><kbd>H</kbd> / <kbd>?</kbd></td><td>この一覧</td></tr>
+  </table>
+  <div class="close">もう一度 <kbd>H</kbd> か <kbd>Esc</kbd>、またはクリックで閉じます</div>
+</div></div>
+
+<script>
+"use strict";
+//====================================================================
+//  二等辺三角形の底辺くらべ — 単一HTML・依存ゼロ・Canvas 2D
+//
+//  頂角 α，斜辺 a の二等辺三角形の底辺 b は，各空間の余弦定理から
+//    ℝ²    : b² = a² + a² − 2a²cos α
+//    S²(1) : cos b  = cos²a  + sin²a  · cos α
+//    H²(1) : cosh b = cosh²a − sinh²a · cos α
+//  半角に直すと（1−cos α = 2sin²(α/2) を使う）3 つが同じ形にそろう：
+//        b_e/2      = a      · sin(α/2)
+//    sin (b_s/2)    = sin a  · sin(α/2)
+//    sinh(b_h/2)    = sinh a · sin(α/2)
+//  sin x < x < sinh x より b_s < b_e < b_h（すべての α, a で成立）。
+//
+//  底角 β は余弦定理から  cos β = tan(b/2)·cot a （S²） / tanh(b/2)·coth a （H²）。
+//  内角の和 α+2β と π の差が Gauss–Bonnet の曲面積にあたる。
+//====================================================================
+
+const TAU = Math.PI * 2, PI = Math.PI;
+const clamp = (x, lo, hi) => x < lo ? lo : (x > hi ? hi : x);
+
+const S = { al: PI / 3, a: 1.20, yaw: 0.0, pitch: 0.95, present: false, scene: 0, dirty: true };
+// 発表モードでは図の中の文字・線だけを太らせる（図形の大きさはパネルに追従したまま）
+const UI = { scale: 1 };
+
+// 球面が正三角形になる頂角： sin(α/2) = 1/(2cos(a/2))
+const alEqui = a => 2 * Math.asin(Math.min(1, 1 / (2 * Math.cos(a / 2))));
+
+// 話の流れ。→ ← で 1 つずつ進む＝プレゼン用リモコンでそのまま操作できる
+const SCENES = [
+  { al: PI / 3, a: PI / 6, cap: 'スライドの問題そのもの（α = π/3, a = π/6）。3 本の棒はほとんど同じ長さに見えます。' },
+  { al: PI / 3, a: 1.20, cap: '斜辺 a を長くすると差がはっきりします。球面は縮み、双曲平面は伸びる。' },
+  { al: PI / 3, a: PI / 2, cap: '問 1（α = π/3, a = π/2）。球面の底角がちょうど 90°、曲面積は π/3 になります。' },
+  { al: PI / 2, a: PI / 2, cap: '問 2（α = π/2, a = π/2）。3 辺とも π/2 の正三角形＝八分球で、曲面積は π/2。' },
+  { al: 80 * PI / 180, a: 1.3591, cap: '問 3。内角 4π/9 = 80° の正三角形で、曲面積はちょうど π/3 です。' },
+  { al: alEqui(1.0), a: 1.0, cap: '問 4。球面の正三角形の内角はどんな a でも 60° より大きくなります（いまは 69.5°）。' }
+];
+
+//------------------------------------------------- 底辺と底角
+const baseE = (a, al) => 2 * a * Math.sin(al / 2);
+const baseS = (a, al) => 2 * Math.asin(clamp(Math.sin(a) * Math.sin(al / 2), -1, 1));
+const baseH = (a, al) => 2 * Math.asinh(Math.sinh(a) * Math.sin(al / 2));
+
+const angE = (a, al) => (PI - al) / 2;
+function angS(a, al) {
+  const b = baseS(a, al);
+  return Math.acos(clamp(Math.tan(b / 2) * Math.cos(a) / Math.sin(a), -1, 1));
+}
+function angH(a, al) {
+  const b = baseH(a, al);
+  return Math.acos(clamp(Math.tanh(b / 2) * Math.cosh(a) / Math.sinh(a), -1, 1));
+}
+
+//------------------------------------------------- 各モデルの点
+// 球面：北極を頂点、経度 φ・余緯度 ρ
+const ptS = (phi, rho) => [Math.sin(rho) * Math.cos(phi), Math.sin(rho) * Math.sin(phi), Math.cos(rho)];
+// 双曲面モデル：頂点を (0,0,1)、方向角 φ・距離 ρ
+const ptH = (phi, rho) => [Math.sinh(rho) * Math.cos(phi), Math.sinh(rho) * Math.sin(phi), Math.cosh(rho)];
+const toDisk = P => { const k = 1 / (1 + P[2]); return [P[0] * k, P[1] * k]; };
+
+function slerp(P, Q, t) {
+  const w = Math.acos(clamp(P[0] * Q[0] + P[1] * Q[1] + P[2] * Q[2], -1, 1));
+  if (w < 1e-9) return P.slice();
+  const s1 = Math.sin((1 - t) * w) / Math.sin(w), s2 = Math.sin(t * w) / Math.sin(w);
+  return [P[0] * s1 + Q[0] * s2, P[1] * s1 + Q[1] * s2, P[2] * s1 + Q[2] * s2];
+}
+const mink = (P, Q) => P[0] * Q[0] + P[1] * Q[1] - P[2] * Q[2];
+function hlerp(P, Q, t) {
+  const D = Math.acosh(Math.max(1, -mink(P, Q)));
+  if (D < 1e-9) return P.slice();
+  const sh = Math.sinh(D), c = Math.cosh(D);
+  const V = [(Q[0] - P[0] * c) / sh, (Q[1] - P[1] * c) / sh, (Q[2] - P[2] * c) / sh];
+  const ct = Math.cosh(t * D), st = Math.sinh(t * D);
+  return [P[0] * ct + V[0] * st, P[1] * ct + V[1] * st, P[2] * ct + V[2] * st];
+}
+
+//------------------------------------------------- 描画の下ごしらえ
+function fit(cv, cssH) {
+  const dpr = window.devicePixelRatio || 1;
+  const r = cv.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width));
+  const h = Math.max(1, Math.round(cssH != null ? cssH : r.height));
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  const ctx = cv.getContext('2d');
+  const k = UI.scale;
+  ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+  ctx.clearRect(0, 0, w / k, h / k);
+  return { ctx, w: w / k, h: h / k };   // 論理座標を 1/k に縮めることで文字と線が k 倍に見える
+}
+function poly(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); }
+function label(ctx, x, y, text, color, align, size, weight) {
+  ctx.font = (weight ? weight + ' ' : '') + (size || 12) + 'px -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(14,17,22,.86)'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+const COL = {
+  side: '#8fa6c0', base: '#ff7b7b', apex: '#ffb454',
+  fillE: 'rgba(200,210,222,.10)', fillS: 'rgba(255,159,69,.13)', fillH: 'rgba(107,182,255,.13)',
+  wire: 'rgba(150,170,195,.16)', wireBack: 'rgba(150,170,195,.07)', muted: '#9ba7b6'
+};
+
+// 頂点まわりの角の弧と α ラベル（引数は画面座標）
+function apexArc(ctx, cx, cy, r, a0, a1) {
+  ctx.strokeStyle = COL.apex; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
+}
+
+//------------------------------------------------- 平面
+function drawPlane(cv) {
+  const { ctx, w, h } = fit(cv);
+  const a = S.a, al = S.al;
+  const P = (h * 0.56) / 1.5708;
+  const ax = w * 0.5, ay = h * 0.24;
+  const hb = al / 2;
+  const B = [ax - Math.sin(hb) * a * P, ay + Math.cos(hb) * a * P];
+  const C = [ax + Math.sin(hb) * a * P, ay + Math.cos(hb) * a * P];
+
+  ctx.strokeStyle = COL.wire; ctx.lineWidth = 1;
+  for (let k = 0; k <= 12; k++) { const y = k * P * 0.25; ctx.beginPath(); ctx.moveTo(0, ay + y); ctx.lineTo(w, ay + y); ctx.stroke(); }
+
+  ctx.fillStyle = COL.fillE; poly(ctx, [[ax, ay], B, C]); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = COL.side; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+  poly(ctx, [B, [ax, ay], C]); ctx.stroke();
+  ctx.strokeStyle = COL.base; ctx.lineWidth = 3;
+  poly(ctx, [B, C]); ctx.stroke();
+
+  const hE = B[1] - ay;                                   // 頂点から底辺までの高さ（小さい三角形でも重ならないように）
+  apexArc(ctx, ax, ay, Math.min(30, hE * 0.42), PI / 2 - hb, PI / 2 + hb);
+  label(ctx, ax, ay + Math.min(44, hE * 0.58), 'α', COL.apex, 'center', 13, '600');
+  label(ctx, (ax + B[0]) / 2 - 13, (ay + B[1]) / 2, 'a', COL.side, 'right', 12.5);
+  label(ctx, (ax + C[0]) / 2 + 13, (ay + C[1]) / 2, 'a', COL.side, 'left', 12.5);
+  label(ctx, (B[0] + C[0]) / 2, B[1] + 16, 'bₑ', COL.base, 'center', 13, '600');
+  [[ax, ay], B, C].forEach(p => { ctx.fillStyle = '#d6dde6'; ctx.beginPath(); ctx.arc(p[0], p[1], 3.4, 0, TAU); ctx.fill(); });
+}
+
+//------------------------------------------------- 球面
+function proj3(p, yaw, pitch) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  return [p[0] * -sy + p[1] * cy,
+         -(p[0] * (-sp * cy) + p[1] * (-sp * sy) + p[2] * cp),
+          p[0] * (cp * cy) + p[1] * (cp * sy) + p[2] * sp];
+}
+function drawCurve3(ctx, curve, sc, front, back, lw) {
+  const P = curve.map(sc);
+  ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  let i = 0;
+  while (i < P.length - 1) {
+    const isFront = (P[i][2] + P[i + 1][2]) * 0.5 > 0;
+    let j = i;
+    while (j < P.length - 1 && ((P[j][2] + P[j + 1][2]) * 0.5 > 0) === isFront) j++;
+    ctx.strokeStyle = isFront ? front : back;
+    ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]);
+    for (let k = i + 1; k <= j; k++) ctx.lineTo(P[k][0], P[k][1]);
+    ctx.stroke();
+    i = j;
+  }
+}
+function drawSphere(cv) {
+  const { ctx, w, h } = fit(cv);
+  const R = Math.min(w, h) * 0.40, cx = w * 0.5, cy = h * 0.52;
+  const a = S.a, al = S.al, hb = al / 2;
+  const sc = q => { const p = proj3(q, S.yaw, S.pitch); return [cx + p[0] * R, cy + p[1] * R, p[2]]; };
+
+  const g = ctx.createRadialGradient(cx - R * .3, cy - R * .35, R * .1, cx, cy, R);
+  g.addColorStop(0, 'rgba(70,95,130,.34)'); g.addColorStop(1, 'rgba(30,42,60,.20)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,180,215,.34)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+
+  for (let k = 0; k < 6; k++) { const c = []; for (let i = 0; i <= 72; i++) c.push(ptS(k * PI / 6, PI * i / 72)); drawCurve3(ctx, c, sc, COL.wire, COL.wireBack, 1); }
+  for (let k = 1; k <= 5; k++) { const c = []; for (let i = 0; i <= 96; i++) c.push(ptS(TAU * i / 96, k * PI / 6)); drawCurve3(ctx, c, sc, COL.wire, COL.wireBack, 1); }
+
+  // 三角形の塗り（頂点から扇状に）。経度 0 を中心に置き，既定の視点（yaw=0）で正面を向かせる
+  const Bv = ptS(-hb, a), Cv = ptS(hb, a);
+  const fillPts = [[0, 0, 1]];
+  for (let i = 0; i <= 24; i++) fillPts.push(slerp(Bv, Cv, i / 24));
+  const fp = fillPts.map(sc);
+  if (fp.every(p => p[2] > -0.05)) { ctx.fillStyle = COL.fillS; poly(ctx, fp); ctx.closePath(); ctx.fill(); }
+
+  // 斜辺（経線）
+  [-hb, hb].forEach(d => {
+    const c = []; for (let i = 0; i <= 48; i++) c.push(ptS(d, a * i / 48));
+    drawCurve3(ctx, c, sc, COL.side, 'rgba(143,166,192,.22)', 2.4);
+  });
+  // 底辺（大円の弧）
+  const bc = []; for (let i = 0; i <= 48; i++) bc.push(slerp(Bv, Cv, i / 48));
+  drawCurve3(ctx, bc, sc, COL.base, 'rgba(255,123,123,.22)', 3);
+  // 頂角
+  const arcR = Math.min(0.17, a * 0.42);
+  const ac = []; for (let i = 0; i <= 32; i++) ac.push(ptS(-hb + al * i / 32, arcR));
+  drawCurve3(ctx, ac, sc, COL.apex, 'rgba(255,180,84,.22)', 1.8);
+
+  const np = sc([0, 0, 1]), pb = sc(Bv), pc = sc(Cv), pm = sc(slerp(Bv, Cv, 0.5));
+  label(ctx, np[0], np[1] - 14, 'A', '#d6dde6', 'center', 12.5, '600');
+  const aa = sc(ptS(0, Math.min(0.30, a * 0.58)));
+  label(ctx, aa[0], aa[1], 'α', COL.apex, 'center', 13, '600');
+  label(ctx, pm[0], pm[1] + 16, 'bₛ', COL.base, 'center', 13, '600');
+  [np, pb, pc].forEach(p => { if (p[2] > -0.1) { ctx.fillStyle = '#d6dde6'; ctx.beginPath(); ctx.arc(p[0], p[1], 3.4, 0, TAU); ctx.fill(); } });
+}
+
+//------------------------------------------------- 双曲平面（ポアンカレ円板）
+function drawHyp(cv) {
+  const { ctx, w, h } = fit(cv);
+  const R = Math.min(w * 0.47, h * 0.46), cx = w * 0.5, cy = h * 0.46;
+  const a = S.a, al = S.al, hb = al / 2;
+  const sc = q => { const z = toDisk(q); return [cx + z[0] * R, cy - z[1] * R]; };
+  const phiB = -PI / 2 - hb, phiC = -PI / 2 + hb;   // モデル側は y 上向き
+
+  const g = ctx.createRadialGradient(cx, cy, R * .05, cx, cy, R);
+  g.addColorStop(0, 'rgba(60,85,120,.26)'); g.addColorStop(1, 'rgba(26,36,52,.10)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,180,215,.34)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+
+  // 頂点からの等距離円（測地円）
+  ctx.strokeStyle = COL.wire; ctx.lineWidth = 1;
+  [0.4, 0.8, 1.2, 1.6, 2.0].forEach(t => { const rr = Math.tanh(t / 2) * R; ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke(); });
+
+  const Bv = ptH(phiB, a), Cv = ptH(phiC, a);
+  const arc = []; for (let i = 0; i <= 48; i++) arc.push(sc(hlerp(Bv, Cv, i / 48)));
+
+  ctx.fillStyle = COL.fillH; poly(ctx, [[cx, cy]].concat(arc)); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = COL.side; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+  poly(ctx, [sc(Bv), [cx, cy], sc(Cv)]); ctx.stroke();
+  ctx.strokeStyle = COL.base; ctx.lineWidth = 3;
+  poly(ctx, arc); ctx.stroke();
+
+  const pb = sc(Bv), pc = sc(Cv), mid = arc[24];
+  const hH = mid[1] - cy;                                // 頂点から底辺までの見かけの高さ
+  apexArc(ctx, cx, cy, Math.min(30, hH * 0.42), PI / 2 - hb, PI / 2 + hb);   // canvas は y 下向きなので符号を反転
+  label(ctx, cx, cy + Math.min(44, hH * 0.58), 'α', COL.apex, 'center', 13, '600');
+  label(ctx, cx, cy - 14, 'A', '#d6dde6', 'center', 12.5, '600');
+  label(ctx, (cx + pb[0]) / 2 - 12, (cy + pb[1]) / 2, 'a', COL.side, 'right', 12.5);
+  label(ctx, (cx + pc[0]) / 2 + 12, (cy + pc[1]) / 2, 'a', COL.side, 'left', 12.5);
+  label(ctx, mid[0], mid[1] + 16, 'bₕ', COL.base, 'center', 13, '600');
+  [[cx, cy], pb, pc].forEach(p => { ctx.fillStyle = '#d6dde6'; ctx.beginPath(); ctx.arc(p[0], p[1], 3.4, 0, TAU); ctx.fill(); });
+  label(ctx, cx, h - 11, 'ポアンカレ円板（角度は正しく，縁に近いほど実際は遠い）', COL.muted, 'center', 10.5);
+}
+
+//------------------------------------------------- 底辺の棒くらべ
+function drawBars(cv) {
+  const { ctx, w, h } = fit(cv);
+  const a = S.a, al = S.al;
+  const bs = baseS(a, al), be = baseE(a, al), bh = baseH(a, al);
+  const L = 58, Rm = 138, gw = w - L - Rm;
+  const scale = gw / (bh * 1.02);
+  const rows = [
+    { nm: 'S²(1)', v: bs, col: '#ff9f45' },
+    { nm: 'ℝ²', v: be, col: '#c8d2de' },
+    { nm: 'H²(1)', v: bh, col: '#6bb6ff' }
+  ];
+  // 高さは発表モードで変わるので、行送りをキャンバス高さから決める
+  const y0 = h * 0.10, dy = h * 0.235, bhgt = h * 0.165;
+
+  // b_e の位置に基準線
+  ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(200,210,222,.55)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(L + be * scale, y0 - 8); ctx.lineTo(L + be * scale, y0 + dy * 2 + bhgt + 8); ctx.stroke();
+  ctx.restore();
+
+  rows.forEach((r, i) => {
+    const y = y0 + i * dy;
+    label(ctx, L - 9, y + bhgt / 2, r.nm, r.col, 'right', 11.5, '600');
+    ctx.fillStyle = 'rgba(255,255,255,.05)';
+    ctx.fillRect(L, y, gw, bhgt);
+    ctx.fillStyle = r.col; ctx.globalAlpha = .85;
+    ctx.fillRect(L, y, Math.max(1, r.v * scale), bhgt);
+    ctx.globalAlpha = 1;
+    label(ctx, L + gw + 8, y + bhgt / 2, r.v.toFixed(4), r.col, 'left', 12, '600');
+    const pct = r.v / be * 100 - 100;
+    const tag = Math.abs(pct) < 1e-9 ? 'bₑ（基準）' : (pct > 0 ? '+' : '') + pct.toFixed(1) + '%';
+    label(ctx, L + gw + Rm - 8, y + bhgt / 2, tag, COL.muted, 'right', 10.5);
+  });
+  const footY = y0 + dy * 2 + bhgt + h * 0.13;
+  label(ctx, L + be * scale, footY, 'bₑ の位置', 'rgba(200,210,222,.75)', 'center', 10.5);
+  label(ctx, w - 6, footY, 'bₛ < bₑ < bₕ', '#5ad19a', 'right', 13, '600');
+}
+
+//------------------------------------------------- α–b グラフ
+function drawGraph(cv) {
+  const { ctx, w, h } = fit(cv);
+  const a = S.a;
+  const L = 42, Rm = 12, T = 12, B = 34;
+  const gw = w - L - Rm, gh = h - T - B;
+  const yMax = 2 * a * 1.08;
+  const X = al => L + gw * al / PI, Y = b => T + gh * (1 - b / yMax);
+
+  ctx.strokeStyle = 'rgba(150,170,195,.14)'; ctx.lineWidth = 1;
+  for (let k = 0; k <= 6; k++) { const x = X(PI * k / 6); ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + gh); ctx.stroke(); }
+  const step = yMax > 2.4 ? 0.5 : 0.25;
+  for (let v = 0; v <= yMax; v += step) { ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + gw, Y(v)); ctx.stroke(); label(ctx, L - 7, Y(v), v.toFixed(2), '#7d8794', 'right', 10); }
+  ['0', '30', '60', '90', '120', '150', '180'].forEach((t, k) => label(ctx, X(PI * k / 6), T + gh + 11, t, '#7d8794', 'center', 10));
+  label(ctx, L + gw * 0.5, T + gh + 25, '頂角 α（度）', '#7d8794', 'center', 10.5);
+
+  const fns = [{ f: baseH, col: '#6bb6ff', nm: 'H²' }, { f: baseE, col: '#c8d2de', nm: 'ℝ²' }, { f: baseS, col: '#ff9f45', nm: 'S²' }];
+  ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+  fns.forEach(c => {
+    ctx.strokeStyle = c.col; ctx.beginPath();
+    for (let i = 0; i <= 200; i++) { const al = PI * i / 200; const p = [X(al), Y(c.f(a, al))]; i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+    ctx.stroke();
+  });
+  // 凡例（曲線は α = π で重なるので、離れている左上にまとめて置く）
+  fns.forEach((c, i) => {
+    const ly = T + 12 + i * 15;
+    ctx.strokeStyle = c.col; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(L + 10, ly); ctx.lineTo(L + 26, ly); ctx.stroke();
+    label(ctx, L + 31, ly, c.nm, c.col, 'left', 10.5, '600');
+  });
+  ctx.strokeStyle = 'rgba(214,221,230,.65)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(X(S.al), T); ctx.lineTo(X(S.al), T + gh); ctx.stroke();
+  fns.forEach(c => {
+    ctx.fillStyle = c.col; ctx.beginPath(); ctx.arc(X(S.al), Y(c.f(a, S.al)), 4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 1.4; ctx.stroke();
+  });
+}
+
+//------------------------------------------------- 数式と読み取り欄
+const f4 = x => x.toFixed(4);
+function updateText() {
+  const a = S.a, al = S.al, ca = Math.cos(al);
+  const bs = baseS(a, al), be = baseE(a, al), bh = baseH(a, al);
+  const cosbs = Math.cos(a) ** 2 + Math.sin(a) ** 2 * ca;
+  const coshbh = Math.cosh(a) ** 2 - Math.sinh(a) ** 2 * ca;
+
+  document.getElementById('v-s').textContent = f4(bs);
+  document.getElementById('v-e').textContent = f4(be);
+  document.getElementById('v-h').textContent = f4(bh);
+
+  const bE = angE(a, al), bS = angS(a, al), bH = angH(a, al);
+  const sE = al + 2 * bE, sS = al + 2 * bS, sH = al + 2 * bH;
+  document.getElementById('sum-e').innerHTML =
+    '底角 β = ' + (bE * 180 / PI).toFixed(2) + '° ／ 内角の和 = <b>π</b>（曲面積 0）';
+  document.getElementById('sum-s').innerHTML =
+    '底角 β = ' + (bS * 180 / PI).toFixed(2) + '° ／ 内角の和 = π <b>+ ' + (sS - PI).toFixed(4) + '</b>（＝曲面積）';
+  document.getElementById('sum-h').innerHTML =
+    '底角 β = ' + (bH * 180 / PI).toFixed(2) + '° ／ 内角の和 = π <b>− ' + (PI - sH).toFixed(4) + '</b>（＝曲面積）';
+
+  document.getElementById('fml-cos').innerHTML =
+    '<span class="nm ce">&#8477;²</span> b² = 2a²(1 − cos α) = <span class="num">' + f4(2 * a * a * (1 - ca)) + '</span> &nbsp;⇒&nbsp; b<sub>e</sub> = <span class="num">' + f4(be) + '</span><br>' +
+    '<span class="nm cs">S²(1)</span> cos b = cos²a + sin²a·cos α = <span class="num">' + f4(cosbs) + '</span> &nbsp;⇒&nbsp; b<sub>s</sub> = <span class="num">' + f4(bs) + '</span><br>' +
+    '<span class="nm ch">H²(1)</span> cosh b = cosh²a − sinh²a·cos α = <span class="num">' + f4(coshbh) + '</span> &nbsp;⇒&nbsp; b<sub>h</sub> = <span class="num">' + f4(bh) + '</span>';
+
+  const k = Math.sin(al / 2);
+  document.getElementById('fml-half').innerHTML =
+    '<span class="nm cs">S²(1)</span> sin(b<sub>s</sub>/2) = sin a · sin(α/2) = <span class="num">' + f4(Math.sin(a) * k) + '</span><br>' +
+    '<span class="nm ce">&#8477;²</span> &nbsp;&nbsp;&nbsp; b<sub>e</sub>/2 &nbsp;= &nbsp;&nbsp;&nbsp;a &nbsp;· sin(α/2) = <span class="num">' + f4(a * k) + '</span><br>' +
+    '<span class="nm ch">H²(1)</span> sinh(b<sub>h</sub>/2) = sinh a · sin(α/2) = <span class="num">' + f4(Math.sinh(a) * k) + '</span>';
+
+  document.getElementById('concl').innerHTML =
+    'b<sub>s</sub> = ' + f4(bs) + ' &nbsp;&lt;&nbsp; b<sub>e</sub> = ' + f4(be) + ' &nbsp;&lt;&nbsp; b<sub>h</sub> = ' + f4(bh);
+}
+
+//------------------------------------------------- ループ
+function frame() {
+  if (S.dirty) {
+    S.dirty = false;
+    drawSphere(document.getElementById('cv-s'));
+    drawPlane(document.getElementById('cv-e'));
+    drawHyp(document.getElementById('cv-h'));
+    drawBars(document.getElementById('cv-bars'));
+    drawGraph(document.getElementById('cv-graph'));
+    updateText();
+  }
+  requestAnimationFrame(frame);
+}
+
+//------------------------------------------------- UI
+const slAl = document.getElementById('sl-al'), slA = document.getElementById('sl-a');
+function syncLabels() {
+  document.getElementById('sl-al-v').textContent = (S.al * 180 / PI).toFixed(1) + '°';
+  document.getElementById('sl-a-v').textContent = S.a.toFixed(3);
+}
+slAl.addEventListener('input', () => { S.al = parseFloat(slAl.value) * PI / 180; syncLabels(); S.dirty = true; });
+slA.addEventListener('input', () => { S.a = parseFloat(slA.value); syncLabels(); S.dirty = true; });
+document.querySelectorAll('button[data-al]').forEach(b => b.addEventListener('click', () => {
+  S.al = parseFloat(b.dataset.al) * PI / 180; S.a = parseFloat(b.dataset.a);
+  slAl.value = b.dataset.al; slA.value = b.dataset.a; syncLabels(); S.dirty = true;
+}));
+// 球面の三角形が正三角形（b_s = a）になる頂角に合わせる
+document.getElementById('btn-equi').addEventListener('click', () => {
+  S.al = 2 * Math.asin(Math.min(1, 1 / (2 * Math.cos(S.a / 2))));
+  slAl.value = (S.al * 180 / PI).toFixed(2);   // つまみの位置は刻みに丸まるが S.al は厳密値のまま
+  syncLabels(); S.dirty = true;
+});
+(function () {
+  const cv = document.getElementById('cv-s');
+  let drag = false, px = 0, py = 0;
+  cv.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    S.yaw -= (e.clientX - px) * 0.008;
+    S.pitch = clamp(S.pitch + (e.clientY - py) * 0.008, -1.4, 1.4);
+    px = e.clientX; py = e.clientY; S.dirty = true;
+  });
+  const end = e => { drag = false; try { cv.releasePointerCapture(e.pointerId); } catch (_) {} };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+})();
+window.addEventListener('resize', () => { S.dirty = true; });
+
+//------------------------------------------------- 場面送り・発表モード
+function syncAll() {
+  slAl.value = (S.al * 180 / PI).toFixed(2);
+  slA.value = S.a;
+  syncLabels();
+}
+function showScene(i) {
+  S.scene = (i + SCENES.length) % SCENES.length;
+  const sc = SCENES[S.scene];
+  S.al = sc.al; S.a = sc.a;
+  syncAll();
+  document.getElementById('sc-no').textContent = (S.scene + 1) + ' / ' + SCENES.length;
+  document.getElementById('sc-cap').textContent = sc.cap;
+  faceDefault(); S.dirty = true;
+}
+function faceDefault() { S.yaw = 0; S.pitch = 0.95; }
+function setPresent(on) {
+  S.present = on;
+  document.body.classList.toggle('present', on);
+  document.getElementById('btn-present').classList.toggle('active', on);
+  UI.scale = on ? 1.45 : 1;
+  S.dirty = true;
+}
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+document.getElementById('btn-present').addEventListener('click', () => setPresent(!S.present));
+document.getElementById('btn-full').addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', () => { S.dirty = true; });
+const help = document.getElementById('help');
+help.addEventListener('click', () => help.classList.remove('on'));
+
+// キーボード（→ ← は場面送り。プレゼン用リモコンの進む／戻るがそのまま使えます）
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;   // Cmd+1 のタブ切替などブラウザ側の操作を邪魔しない
+  const k = e.key;
+  if (k === 'Escape') { help.classList.remove('on'); return; }
+  if (k === 'h' || k === 'H' || k === '?') { e.preventDefault(); help.classList.toggle('on'); return; }
+  if (help.classList.contains('on')) { help.classList.remove('on'); return; }
+
+  if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') {
+    e.preventDefault();
+    if (e.shiftKey) { S.al = clamp(S.al + 2 * PI / 180, 10 * PI / 180, 170 * PI / 180); syncAll(); S.dirty = true; }
+    else showScene(S.scene + 1);
+  } else if (k === 'ArrowLeft' || k === 'PageUp') {
+    e.preventDefault();
+    if (e.shiftKey) { S.al = clamp(S.al - 2 * PI / 180, 10 * PI / 180, 170 * PI / 180); syncAll(); S.dirty = true; }
+    else showScene(S.scene - 1);
+  } else if (k === 'ArrowUp' || k === 'ArrowDown') {
+    e.preventDefault();
+    S.a = clamp(S.a + (k === 'ArrowUp' ? 0.05 : -0.05), 0.15, 1.5708); syncAll(); S.dirty = true;
+  } else if (k === 'e' || k === 'E') { e.preventDefault(); document.getElementById('btn-equi').click(); }
+  else if (k === 'r' || k === 'R') { e.preventDefault(); showScene(0); }
+  else if (k === 'p' || k === 'P') { e.preventDefault(); setPresent(!S.present); }
+  else if (k === 'f' || k === 'F') { e.preventDefault(); toggleFull(); }
+  else if (k === '0') { e.preventDefault(); faceDefault(); S.dirty = true; }
+  else if (k >= '1' && k <= '9') {
+    const i = parseInt(k, 10) - 1;
+    if (i < SCENES.length) { e.preventDefault(); showScene(i); }
+  }
+});
+
+showScene(1);   // 差がいちばん見やすい場面から始める
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

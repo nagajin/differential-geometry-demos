@@ -41,7 +41,18 @@
   <p class="lead">曲面の幾何を、ブラウザ上でインタラクティブに観察するための教材デモ集です。外部ライブラリ・ビルド・サーバを一切必要とせず、各デモは単一の HTML ファイルだけで動作します。</p>
   <p class="lead en">Interactive, dependency-free web demos for differential geometry — each one a single self-contained HTML file.</p>
 
+  <p class="lead" style="background:linear-gradient(90deg,rgba(255,180,84,.13),rgba(255,180,84,.03));border:1px solid #5a4526;border-left:4px solid #ffb454;border-radius:10px;padding:12px 16px">
+    ▸ 研究室見学（オープンキャンパス）で使う 3 本をスライドの順に並べた入口ページ:
+    <a href="open-campus.html" style="color:#ffb454;font-weight:600">曲面上の三角形の面積と内角の和について</a>
+  </p>
+
   <div class="cards">
+    <a class="card" href="great-circle-routes.html">
+      <h2>地球の上の最短経路</h2>
+      <div class="formula">大圏航路 vs 航程線 &nbsp;/&nbsp; &alpha;+&beta;+&gamma; = &pi; + (曲面積)/r<sup>2</sup></div>
+      <p>東京→ロンドンの最短経路が北極圏まで上がることを、地球儀とメルカトル図法の地図で見比べます（大圏 9,559 km に対し地図の直線は 11,294 km）。実在の 3 都市で球面三角形を作り、内角の和が 180° を超えた分がそのまま面積になることも確かめられます。</p>
+      <span class="tag">測地線</span><span class="tag">大圏航路</span><span class="tag">球面三角形</span>
+    </a>
     <a class="card" href="tangent-space.html">
       <h2>曲面片と接空間</h2>
       <div class="formula">T<sub>P</sub> = span{X<sub>u</sub>, X<sub>v</sub>} &nbsp;/&nbsp; n = X<sub>u</sub>×X<sub>v</sub></div>
@@ -59,6 +70,18 @@
       <div class="formula">&#8748;<sub>T</sub> K dA &nbsp;=&nbsp; (&theta;<sub>A</sub>+&theta;<sub>B</sub>+&theta;<sub>C</sub>) &minus; &pi;</div>
       <p>パラメトリック曲面の上に測地線三角形を描き、内角の和とガウス曲率の積分が一致することを数値的に確かめます。球面・トーラス・鞍面・擬球面 (K=&minus;1)・円柱 (K=0) を収録。測地線シュートモードで「曲面上のまっすぐな線」も観察できます。</p>
       <span class="tag">測地線</span><span class="tag">ガウス曲率</span><span class="tag">Gauss–Bonnet</span>
+    </a>
+    <a class="card" href="geodesic-spread.html">
+      <h2>測地線の広がりとヤコビ場</h2>
+      <div class="formula">Y&Prime; + R(Y) = 0 &nbsp;/&nbsp; Y = d, d cos(s/r), d cosh(s/r)</div>
+      <p>最短線 l<sub>0</sub> に直交して出発した 2 本の測地線が交わるかどうかを、平面・球面 S<sup>2</sup>(r)・双曲平面 H<sup>2</sup>(r) で並べて観察します。厳密な距離とヤコビ場の予測を重ね、球面では s = &pi;r/2（北極）で必ず交わることを確かめられます。</p>
+      <span class="tag">測地線</span><span class="tag">ヤコビ場</span><span class="tag">共役点</span>
+    </a>
+    <a class="card" href="isosceles-base.html">
+      <h2>二等辺三角形の底辺くらべ</h2>
+      <div class="formula">b<sub>s</sub> &lt; b<sub>e</sub> &lt; b<sub>h</sub> &nbsp;/&nbsp; sin(b<sub>s</sub>/2) = sin a · sin(&alpha;/2)</div>
+      <p>同じ頂角 &alpha;・同じ斜辺 a の二等辺三角形を平面・球面 S<sup>2</sup>(1)・双曲平面 H<sup>2</sup>(1) で作り、底辺の長さを比べます。3 空間の余弦定理を実数値で表示し、半角に直すと 3 式がそろって順序が一目で分かる形になります。内角の和と曲面積（Gauss–Bonnet）も同時に表示。</p>
+      <span class="tag">余弦定理</span><span class="tag">球面三角法</span><span class="tag">双曲三角法</span>
     </a>
     <a class="card" href="theorema-egregium.html">
       <h2>Theorema Egregium（驚異の定理）</h2>
