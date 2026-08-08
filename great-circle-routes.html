@@ -71,6 +71,64 @@
   .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:6px; }
   .legend i { display:inline-block; width:16px; height:0; border-top:3px solid; vertical-align:middle; margin-right:5px; }
   code { background:#0e1116; padding:1px 5px; border-radius:4px; color:var(--accent2); font-size:11px; }
+
+  /* ================= 発表（プロジェクタ）モード ================= */
+  #scenebar { display:flex; align-items:center; gap:12px; background:#1a2230; border:1px solid var(--border);
+    border-left:4px solid var(--accent2); border-radius:8px; padding:6px 12px; font-size:12.5px; margin-top:7px; }
+  #scenebar .no { color:var(--accent2); font-weight:700; font-variant-numeric:tabular-nums; flex:0 0 auto; }
+  #scenebar .cap { flex:1 1 auto; line-height:1.5; }
+  #scenebar .hintk { flex:0 0 auto; color:var(--muted); font-size:11px; }
+  #keybar { display:flex; flex-wrap:wrap; gap:5px 18px; font-size:11px; color:var(--muted); padding:4px 2px 0; }
+  kbd { background:#233040; border:1px solid var(--border); border-bottom-width:2px; border-radius:5px;
+    padding:1px 6px; font-family:inherit; font-size:.92em; color:var(--text); margin-right:4px; }
+  #help { position:fixed; inset:0; background:rgba(8,10,14,.9); z-index:50; display:none;
+    align-items:center; justify-content:center; }
+  #help.on { display:flex; }
+  #help .inner { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:22px 28px; }
+  #help h3 { margin:0 0 14px; font-size:19px; color:var(--accent); }
+  #help table { border-collapse:collapse; font-size:16px; }
+  #help td { padding:6px 14px 6px 0; }
+  #help td:first-child { white-space:nowrap; }
+  #help .close { margin-top:14px; font-size:13px; color:var(--muted); }
+
+  body.present #app { height:100vh; overflow:hidden; padding:10px 16px 6px; gap:8px; }
+  /* 問題文と凡例はスライド側と場面の説明でカバーされるので、投影時は図に場所を譲る */
+  body.present header .sub, body.present .nav, body.present .note,
+  body.present .quest, body.present .legend { display:none; }
+  body.present h1 { font-size:21px; }
+  body.present .quest { font-size:18px; padding:9px 15px; }
+  body.present #scenebar { font-size:20px; padding:11px 16px; }
+  body.present #scenebar .hintk { font-size:14px; }
+  body.present #keybar { font-size:14px; }
+  body.present .card > h2 { font-size:17px; padding:10px 14px 9px; }
+  body.present .card > h2 .k { font-size:14px; }
+  body.present .box h2, body.present .group h2 { font-size:16px; }
+  body.present .rows .r .lb { font-size:16px; }
+  body.present .rows .r .vv { font-size:23px; }
+  body.present .rows .r.big .vv { font-size:30px; }
+  body.present .gb { font-size:15px; }
+  body.present .legend { font-size:14px; }
+  body.present button { font-size:16px; padding:11px 12px; }
+  body.present select { font-size:16px; padding:10px; }
+  body.present label.sel, body.present .check { font-size:15px; }
+  body.present .check input { width:19px; height:19px; }
+  /* 画面 1 枚に収める：プリセットは場面送りが代わりになるので投影時は隠す */
+  body.present #grp-presets { display:none; }
+  /* 図のパネルが残り高さを吸収するようにして、1 画面から溢れないようにする */
+  body.present #panels { flex:1 1 auto; min-height:0; }
+  body.present #lower, body.present header, body.present #keybar { flex:0 0 auto; }
+  body.present .cv-wrap { min-height:230px; }
+  body.present .box { padding:9px 13px 10px; }
+  body.present .group { padding:9px 12px; }
+  body.present .rows .r { padding:2px 0; }
+  body.present label.sel { margin:6px 0; }
+  body.present .check { margin:5px 0; }
+  body.present .gb { padding:7px 10px; line-height:1.6; margin-top:6px; }
+  /* 操作パネルを 2 列にして 1 画面に収める */
+  body.present #grp-mode { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; align-items:center; }
+  body.present #grp-mode h2, body.present #grp-mode .btn-row { grid-column:1 / -1; }
+  body.present #grp-mode label.sel { margin:2px 0; }
+  body.present #grp-mode label.sel span { font-size:13px; }
 </style>
 </head>
 <body>
@@ -83,6 +141,11 @@
     <a href="gauss-bonnet.html">測地線と Gauss–Bonnet</a> &nbsp;/&nbsp;
     <a href="isosceles-base.html">二等辺三角形の底辺くらべ</a></p>
   <div class="quest" id="quest">—</div>
+  <div id="scenebar">
+    <span class="no" id="sc-no">1 / 5</span>
+    <span class="cap" id="sc-cap">—</span>
+    <span class="hintk"><kbd>→</kbd>次へ　<kbd>←</kbd>戻る　<kbd>H</kbd>キー一覧</span>
+  </div>
 </header>
 
 <div id="panels">
@@ -107,7 +170,7 @@
   </div>
 
   <div style="display:flex;flex-direction:column;gap:10px">
-    <div class="group">
+    <div class="group" id="grp-mode">
       <h2>モード</h2>
       <div class="btn-row">
         <button id="mode-route" class="active">最短経路くらべ</button>
@@ -118,10 +181,14 @@
       <label class="sel" id="row-c" style="display:none"><span>3 点目</span><select id="sel-c"></select></label>
       <label class="check"><input type="checkbox" id="opt-rhumb" checked> 地図でまっすぐな線（航程線）も描く</label>
       <label class="check"><input type="checkbox" id="opt-arctic" checked> 北極圏（北緯 66.6°）を示す</label>
-      <button id="btn-face" style="width:100%;margin-top:4px">経路を正面に向ける</button>
+      <div class="btn-row" style="margin-top:4px">
+        <button id="btn-face">経路を正面に</button>
+        <button id="btn-present">発表モード</button>
+        <button id="btn-full">全画面</button>
+      </div>
     </div>
 
-    <div class="group">
+    <div class="group" id="grp-presets">
       <h2>おすすめの組み合わせ</h2>
       <div class="preset-grid">
         <button data-a="東京" data-b="ロンドン">東京 → ロンドン（北極圏を越える）</button>
@@ -135,7 +202,35 @@
   </div>
 </div>
 
+<div id="keybar">
+  <span><kbd>→</kbd><kbd>←</kbd>場面を進む／戻る</span>
+  <span><kbd>Space</kbd>次へ</span>
+  <span><kbd>1</kbd>–<kbd>5</kbd>場面を直接</span>
+  <span><kbd>↑</kbd><kbd>↓</kbd>行き先を変える</span>
+  <span><kbd>M</kbd>モード切替</span>
+  <span><kbd>0</kbd>経路を正面に</span>
+  <span><kbd>P</kbd>発表モード</span>
+  <span><kbd>F</kbd>全画面</span>
+  <span><kbd>H</kbd>キー一覧</span>
 </div>
+</div>
+
+<div id="help"><div class="inner">
+  <h3>キーボード操作</h3>
+  <table>
+    <tr><td><kbd>→</kbd> / <kbd>←</kbd> / <kbd>Space</kbd></td><td>場面を進む / 戻る（プレゼン用リモコンでも動きます）</td></tr>
+    <tr><td><kbd>1</kbd> … <kbd>5</kbd></td><td>その場面へ直接とぶ</td></tr>
+    <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>行き先の都市を順に変える（球面三角形では 3 点目）</td></tr>
+    <tr><td><kbd>Shift</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd></td><td>出発地の都市を順に変える</td></tr>
+    <tr><td><kbd>M</kbd></td><td>最短経路くらべ ↔ 球面三角形</td></tr>
+    <tr><td><kbd>0</kbd></td><td>いまの経路を地球儀の正面に向ける</td></tr>
+    <tr><td><kbd>R</kbd></td><td>最初の場面に戻す</td></tr>
+    <tr><td><kbd>P</kbd></td><td>発表モード（文字を大きく・説明を隠す）</td></tr>
+    <tr><td><kbd>F</kbd></td><td>全画面表示</td></tr>
+    <tr><td><kbd>H</kbd> / <kbd>?</kbd></td><td>この一覧</td></tr>
+  </table>
+  <div class="close">もう一度 <kbd>H</kbd> か <kbd>Esc</kbd>、またはクリックで閉じます</div>
+</div></div>
 
 <script>
 "use strict";
@@ -167,7 +262,24 @@ const CITIES = [
 const byName = n => CITIES.find(c => c[0] === n);
 
 const S = { mode: 'route', a: '東京', b: 'ロンドン', c: 'ニューヨーク',
-            rhumb: true, arctic: true, yaw: 0, pitch: 0, dirty: true };
+            rhumb: true, arctic: true, yaw: 0, pitch: 0,
+            present: false, scene: 0, dirty: true };
+// 発表モードでは図の中の文字・線だけを太らせる（図形の大きさはパネルに追従したまま）
+const UI = { scale: 1 };
+
+// 話の流れ。→ ← で 1 つずつ進む＝プレゼン用リモコンでそのまま操作できる
+const SCENES = [
+  { mode: 'route', a: '東京', b: 'ロンドン',
+    cap: '地図でまっすぐな赤い線より、北へふくらむ緑の線のほうが 1,735 km も短い。これが球面の測地線です。' },
+  { mode: 'route', a: '東京', b: 'ニューヨーク',
+    cap: '太平洋を渡る便も同じ。最短経路は日付変更線をまたぎ、やはり北へ大きく振れます。' },
+  { mode: 'route', a: 'シンガポール', b: 'ナイロビ',
+    cap: '赤道の近くどうしでは 2 本がほとんど重なります。赤道はそれ自体が測地線（大円）だからです。' },
+  { mode: 'route', a: 'シドニー', b: 'ケープタウン',
+    cap: '南半球では逆に南へふくらみます。極に近い側へ回るのが近道、という点は同じです。' },
+  { mode: 'tri', a: '東京', b: 'ロンドン', c: 'ニューヨーク',
+    cap: '3 都市を最短経路で結ぶと内角の和は 230.46°。180° を超えた分がそのまま面積になります（系 2）。' }
+];
 
 //------------------------------------------------- 球面のベクトル
 const toVec = (lat, lon) => { const f = lat * D2R, l = lon * D2R, cf = Math.cos(f); return [cf * Math.cos(l), cf * Math.sin(l), Math.sin(f)]; };
@@ -229,8 +341,9 @@ function fit(cv) {
   const r = cv.getBoundingClientRect();
   const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-  return { ctx, w, h };
+  const ctx = cv.getContext('2d'); const k = UI.scale;
+  ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0); ctx.clearRect(0, 0, w / k, h / k);
+  return { ctx, w: w / k, h: h / k };   // 論理座標を 1/k に縮めることで文字と線が k 倍に見える
 }
 function poly(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); }
 function label(ctx, x, y, text, color, align, size, weight) {
@@ -321,7 +434,7 @@ function drawGlobe(cv) {
     const p = sc(toVec(ct[1], ct[2])); if (p[2] <= -0.05) return;
     ctx.fillStyle = COL.pick; ctx.beginPath(); ctx.arc(p[0], p[1], 4.6, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 1.5; ctx.stroke();
-    label(ctx, p[0], p[1] - 14, ct[0], COL.pick, 'center', 12.5, '600');
+    label(ctx, p[0], Math.max(p[1] - 14, 11), ct[0], COL.pick, 'center', 12.5, '600');
   });
 }
 
@@ -377,23 +490,26 @@ function drawMap(cv) {
     const on = sel.some(s => s[0] === ct[0]);
     const px = X(ct[2]), py = Y(ct[1]);
     if (px < x0 - 20 || px > x0 + mw + 20) return;
-    const size = on ? 12.5 : 9.5, ly = py - (on ? 14 : 10);
+    const size = on ? 12.5 : 9.5;
     ctx.font = (on ? '600 ' : '') + size + 'px -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif';
     const tw = ctx.measureText(ct[0]).width;
-    const box = { x1: px - tw / 2 - 2, x2: px + tw / 2 + 2, y1: ly - size / 2 - 2, y2: ly + size / 2 + 2 };
+    const mk = ly => ({ x1: px - tw / 2 - 2, x2: px + tw / 2 + 2, y1: ly - size / 2 - 2, y2: ly + size / 2 + 2 });
     ctx.fillStyle = on ? COL.pick : COL.city;
     ctx.beginPath(); ctx.arc(px, py, on ? 4.4 : 2, 0, TAU); ctx.fill();
     if (on) { ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 1.5; ctx.stroke(); }
-    if (on || !hits(box)) {
-      placed.push(box);
-      label(ctx, px, ly, ct[0], on ? COL.pick : 'rgba(155,167,182,.75)', 'center', size, on ? '600' : '');
-    }
+    // 選んだ都市は必ず名前を出す（上が埋まっていれば下に逃がす）。それ以外は重なるなら省く
+    const cand = on ? [py - 14, py + 15, py - 27] : [py - 10];
+    let ly = cand.find(y => !hits(mk(y)));
+    if (ly === undefined) { if (!on) return; ly = cand[0]; }
+    placed.push(mk(ly));
+    label(ctx, px, ly, ct[0], on ? COL.pick : 'rgba(155,167,182,.75)', 'center', size, on ? '600' : '');
   };
   CITIES.filter(ct => sel.some(s => s[0] === ct[0])).forEach(putCity);
   CITIES.filter(ct => !sel.some(s => s[0] === ct[0])).forEach(putCity);
   ctx.restore();
 
-  for (let lon = -180; lon <= 180; lon += 60) label(ctx, X(lon), y0 + mh + 11, (lon > 0 ? '東経 ' + lon : lon < 0 ? '西経 ' + (-lon) : '0') + '°', '#7d8794', 'center', 10);
+  // 発表モードでは文字が大きくなるので、経度の目盛は 90° ごとに絞る
+  for (let lon = -180; lon <= 180; lon += 90) label(ctx, X(lon), y0 + mh + 11, (lon > 0 ? '東経' + lon : lon < 0 ? '西経' + (-lon) : '0') + '°', '#7d8794', 'center', 10);
 }
 
 //------------------------------------------------- 読み取り欄
@@ -439,12 +555,13 @@ function updateReadout() {
     q.innerHTML = '<b>問題</b>　' + V.map(c => c[0]).join('・') + ' を最短経路で結んだ三角形。内角の和は 180° になるだろうか。';
     t.textContent = V.map(c => c[0]).join(' – ') + ' の球面三角形';
     rows.innerHTML =
-      V.map((c, i) => '<div class="r"><span class="lb">' + c[0] + ' の内角</span><span class="vv">' + ([A0, A1, A2][i] * R2D).toFixed(2) + '°</span></div>').join('') +
+      '<div class="r"><span class="lb">3 つの内角</span><span class="vv" style="font-size:.80em">' +
+        V.map((c, i) => c[0] + ' ' + ([A0, A1, A2][i] * R2D).toFixed(2) + '°').join('　／　') + '</span></div>' +
       '<hr class="sep">' +
-      '<div class="r big"><span class="lb">内角の和</span><span class="vv g3">' + (sum * R2D).toFixed(2) + '°</span></div>' +
-      '<div class="r"><span class="lb">180° を超えた分</span><span class="vv g3">+' + (exc * R2D).toFixed(2) + '°</span></div>' +
-      '<div class="r big"><span class="lb">三角形の面積</span><span class="vv g1">' + km(area) + ' km²</span></div>' +
-      '<div class="r"><span class="lb">地球全表面に占める割合</span><span class="vv">' + (area / whole * 100).toFixed(2) + '%</span></div>';
+      '<div class="r big"><span class="lb">内角の和</span><span class="vv g3">' + (sum * R2D).toFixed(2) +
+        '° <span style="font-size:.60em">＝ 180° ＋ ' + (exc * R2D).toFixed(2) + '°</span></span></div>' +
+      '<div class="r big"><span class="lb">三角形の面積</span><span class="vv g1">' + km(area) +
+        ' km² <span style="font-size:.60em">（地球全表面の ' + (area / whole * 100).toFixed(2) + '%）</span></span></div>';
     gb.innerHTML = '<b>系 2 の検算</b>　α+β+γ = π + (曲面積)/r²<br>' +
       '超過 = <span class="num">' + exc.toFixed(6) + '</span> rad ，' +
       '面積/r² = ' + km(area) + ' / ' + km(R_EARTH * R_EARTH) + ' = <span class="num">' + (area / (R_EARTH * R_EARTH)).toFixed(6) + '</span> rad';
@@ -511,7 +628,68 @@ document.querySelectorAll('button[data-a]').forEach(b => b.addEventListener('cli
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
 })();
 window.addEventListener('resize', () => { S.dirty = true; });
-syncSelects(); faceRoute();
+
+//------------------------------------------------- 場面送り・発表モード
+function showScene(i) {
+  S.scene = (i + SCENES.length) % SCENES.length;
+  const sc = SCENES[S.scene];
+  S.a = sc.a; S.b = sc.b; if (sc.c) S.c = sc.c;
+  setMode(sc.mode);
+  syncSelects();
+  document.getElementById('sc-no').textContent = (S.scene + 1) + ' / ' + SCENES.length;
+  document.getElementById('sc-cap').textContent = sc.cap;
+  faceRoute(); S.dirty = true;
+}
+// 都市リストを順に送る
+function cycleCity(which, step) {
+  const names = CITIES.map(c => c[0]);
+  const cur = names.indexOf(S[which]);
+  S[which] = names[(cur + step + names.length) % names.length];
+  syncSelects(); faceRoute(); S.dirty = true;
+}
+function setPresent(on) {
+  S.present = on;
+  document.body.classList.toggle('present', on);
+  document.getElementById('btn-present').classList.toggle('active', on);
+  UI.scale = on ? 1.45 : 1;
+  S.dirty = true;
+}
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+document.getElementById('btn-present').addEventListener('click', () => setPresent(!S.present));
+document.getElementById('btn-full').addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', () => { S.dirty = true; });
+const help = document.getElementById('help');
+help.addEventListener('click', () => help.classList.remove('on'));
+
+// キーボード（→ ← は場面送り。プレゼン用リモコンの進む／戻るがそのまま使えます）
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key;
+  if (k === 'Escape') { help.classList.remove('on'); return; }
+  if (k === 'h' || k === 'H' || k === '?') { e.preventDefault(); help.classList.toggle('on'); return; }
+  if (help.classList.contains('on')) { help.classList.remove('on'); return; }
+
+  if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); showScene(S.scene + 1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); showScene(S.scene - 1); }
+  else if (k === 'ArrowUp' || k === 'ArrowDown') {
+    e.preventDefault();
+    const step = k === 'ArrowUp' ? 1 : -1;
+    cycleCity(e.shiftKey ? 'a' : (S.mode === 'tri' ? 'c' : 'b'), step);
+  } else if (k === 'm' || k === 'M') { e.preventDefault(); setMode(S.mode === 'route' ? 'tri' : 'route'); }
+  else if (k === 'r' || k === 'R') { e.preventDefault(); showScene(0); }
+  else if (k === 'p' || k === 'P') { e.preventDefault(); setPresent(!S.present); }
+  else if (k === 'f' || k === 'F') { e.preventDefault(); toggleFull(); }
+  else if (k === '0') { e.preventDefault(); faceRoute(); }
+  else if (k >= '1' && k <= '9') {
+    const i = parseInt(k, 10) - 1;
+    if (i < SCENES.length) { e.preventDefault(); showScene(i); }
+  }
+});
+
+showScene(0);
 requestAnimationFrame(frame);
 </script>
 </body>

@@ -86,6 +86,56 @@
     #panels { grid-template-columns:1fr; min-height:0; }
     .cv-wrap { flex:0 0 auto; height:320px; min-height:0; }
   }
+
+  /* ================= 発表（プロジェクタ）モード ================= */
+  #scenebar { display:flex; align-items:center; gap:12px; background:#1a2230; border:1px solid var(--border);
+    border-left:4px solid var(--accent2); border-radius:8px; padding:6px 12px; font-size:12.5px; margin-top:7px; }
+  #scenebar .no { color:var(--accent2); font-weight:700; font-variant-numeric:tabular-nums; flex:0 0 auto; }
+  #scenebar .cap { flex:1 1 auto; line-height:1.5; }
+  #scenebar .hintk { flex:0 0 auto; color:var(--muted); font-size:11px; }
+  #keybar { display:flex; flex-wrap:wrap; gap:5px 18px; font-size:11px; color:var(--muted); padding:4px 2px 0; }
+  kbd { background:#233040; border:1px solid var(--border); border-bottom-width:2px; border-radius:5px;
+    padding:1px 6px; font-family:inherit; font-size:.92em; color:var(--text); margin-right:4px; }
+  #help { position:fixed; inset:0; background:rgba(8,10,14,.9); z-index:50; display:none;
+    align-items:center; justify-content:center; }
+  #help.on { display:flex; }
+  #help .inner { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:22px 28px; }
+  #help h3 { margin:0 0 14px; font-size:19px; color:var(--accent); }
+  #help table { border-collapse:collapse; font-size:16px; }
+  #help td { padding:6px 14px 6px 0; }
+  #help td:first-child { white-space:nowrap; }
+  #help .close { margin-top:14px; font-size:13px; color:var(--muted); }
+
+  body.present #app { height:100vh; overflow:hidden; padding:10px 16px 6px; gap:8px; }
+  /* 問題文はスライド側にあるので、投影時は場面の説明に任せて図に場所を譲る */
+  body.present header .sub, body.present .nav, body.present .hint,
+  body.present details, body.present .quest { display:none; }
+  body.present h1 { font-size:21px; }
+  body.present #scenebar { font-size:20px; padding:11px 16px; }
+  body.present #scenebar .hintk { font-size:14px; }
+  body.present #keybar { font-size:14px; }
+  body.present .card > h2 { font-size:17px; padding:10px 14px 9px; }
+  body.present .card > h2 .k { font-size:14px; }
+  body.present .readout { padding:9px 14px 11px; }
+  body.present .readout .row1 span:first-child { font-size:14px; }
+  body.present .readout .val { font-size:27px; }
+  body.present .verdict { font-size:16px; margin-top:5px; }
+  body.present .group h2, body.present #graphcard h2 { font-size:16px; }
+  body.present button { font-size:16px; padding:11px 12px; }
+  body.present label.row, body.present .check { font-size:15px; }
+  body.present label.row span.val { font-size:16px; min-width:82px; }
+  body.present .check input { width:19px; height:19px; }
+  body.present input[type=range] { height:26px; }
+  body.present table.jac { font-size:14px; }
+  body.present table.jac th, body.present table.jac td { padding:6px 8px; }
+  body.present #cv-g { height:200px; }
+  body.present #lower { grid-template-columns:1fr 400px; }
+  /* 画面 1 枚に収める：スライドにある内容（ヤコビ方程式の表・補足）は投影時は隠す */
+  body.present #grp-jacobi { display:none; }
+  /* 図のパネルが残り高さを吸収するようにして、1 画面から溢れないようにする */
+  body.present #panels { flex:1 1 auto; min-height:0; }
+  body.present header, body.present #lower, body.present #keybar { flex:0 0 auto; }
+  body.present .cv-wrap { min-height:230px; }
 </style>
 </head>
 <body>
@@ -98,6 +148,11 @@
     <a href="gauss-bonnet.html">測地線と Gauss–Bonnet</a> &nbsp;/&nbsp;
     <a href="curvature-visualizer.html">曲率ビジュアライザ</a></p>
   <div class="quest"><b>問題</b>　曲面 M 上のある最短線 l<sub>0</sub> に直交する 2 つの最短線 l<sub>1</sub>, l<sub>2</sub> は交わるか？</div>
+  <div id="scenebar">
+    <span class="no" id="sc-no">1 / 5</span>
+    <span class="cap" id="sc-cap">—</span>
+    <span class="hintk"><kbd>→</kbd>次へ　<kbd>←</kbd>戻る　<kbd>H</kbd>キー一覧</span>
+  </div>
 </header>
 
 <div id="panels">
@@ -151,6 +206,10 @@
         <button id="btn-play">▶ 走らせる</button>
         <button id="btn-reset">最初から</button>
       </div>
+      <div class="btn-row" style="margin-top:6px">
+        <button id="btn-present">発表モード</button>
+        <button id="btn-full">全画面</button>
+      </div>
       <label class="row"><span class="lab">進んだ距離 s</span>
         <input id="sl-s" type="range" min="0" max="2.6" step="0.005" value="1.15">
         <span class="val" id="sl-s-v">1.15 r</span></label>
@@ -163,7 +222,7 @@
       <div class="hint">長さはすべて <b>r 単位</b>（曲率半径を 1 とする単位）で測っています。r を変えても図は相似になるので，この 1 枚で S<sup>2</sup>(r), H<sup>2</sup>(r) のすべての r を表しています。球面パネルはドラッグで回転できます。</div>
     </div>
 
-    <div class="group">
+    <div class="group" id="grp-jacobi">
       <h2>ヤコビ方程式　Y&Prime; + R(Y) = 0</h2>
       <table class="jac">
         <tr><th>M</th><th>方程式</th><th>Y(0)=d, Y&prime;(0)=0 の解</th></tr>
@@ -187,7 +246,35 @@
   </div>
 </div>
 
+<div id="keybar">
+  <span><kbd>→</kbd><kbd>←</kbd>場面を進む／戻る</span>
+  <span><kbd>1</kbd>–<kbd>5</kbd>場面を直接</span>
+  <span><kbd>↑</kbd><kbd>↓</kbd>間隔 d</span>
+  <span><kbd>Shift</kbd>+<kbd>→</kbd>距離 s を細かく</span>
+  <span><kbd>Space</kbd>走らせる</span>
+  <span><kbd>R</kbd>最初から</span>
+  <span><kbd>P</kbd>発表モード</span>
+  <span><kbd>F</kbd>全画面</span>
+  <span><kbd>H</kbd>キー一覧</span>
 </div>
+</div>
+
+<div id="help"><div class="inner">
+  <h3>キーボード操作</h3>
+  <table>
+    <tr><td><kbd>→</kbd> / <kbd>←</kbd></td><td>場面を進む / 戻る（プレゼン用リモコンでも動きます）</td></tr>
+    <tr><td><kbd>1</kbd> … <kbd>5</kbd></td><td>その場面へ直接とぶ</td></tr>
+    <tr><td><kbd>Shift</kbd> + <kbd>→</kbd> / <kbd>←</kbd></td><td>進んだ距離 s を細かく動かす</td></tr>
+    <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>出発時の間隔 d を変える</td></tr>
+    <tr><td><kbd>Space</kbd></td><td>走らせる / 一時停止</td></tr>
+    <tr><td><kbd>R</kbd></td><td>最初の状態に戻す</td></tr>
+    <tr><td><kbd>0</kbd></td><td>球面の視点を戻す</td></tr>
+    <tr><td><kbd>P</kbd></td><td>発表モード（文字を大きく・説明を隠す）</td></tr>
+    <tr><td><kbd>F</kbd></td><td>全画面表示</td></tr>
+    <tr><td><kbd>H</kbd> / <kbd>?</kbd></td><td>この一覧</td></tr>
+  </table>
+  <div class="close">もう一度 <kbd>H</kbd> か <kbd>Esc</kbd>、またはクリックで閉じます</div>
+</div></div>
 
 <script>
 "use strict";
@@ -218,8 +305,20 @@ const S = {
   s: 1.15, d: 0.62, sMax: 2.6,
   playing: false, showJac: true, showFan: true, showGhost: true,
   yaw: 0.0, pitch: 0.40,
+  present: false, scene: 0,
   dirty: true
 };
+// 発表モードでは図の中の文字・線だけを太らせる（図形の大きさはパネルに追従したまま）
+const UI = { scale: 1 };
+
+// 話の流れ。→ ← で 1 つずつ進む＝プレゼン用リモコンでそのまま操作できる
+const SCENES = [
+  { s: 0.00, d: 0.62, cap: '3 つの世界で、最短線 l₀ に直角に 2 本の測地線を出発させます。出発時の間隔はどれも同じ。' },
+  { s: 0.85, d: 0.62, cap: '同じだけ進みました。平面では間隔が変わらず、球面では近づき、双曲平面では離れていきます。' },
+  { s: Math.PI / 2, d: 0.62, cap: '球面では s = πr/2 で間隔がちょうど 0 ── 北極で交わりました。これが共役点です。' },
+  { s: 2.45, d: 0.62, cap: 'さらに進めても、平面と双曲平面の 2 本は決して交わりません。曲率がその違いを決めています。' },
+  { s: 1.20, d: 0.18, cap: '出発時の間隔 d を小さくすると、実際の距離（実線）とヤコビ場の予測（破線）が重なります。' }
+];
 const FAN_N = 7;              // l1, l2 を含めて描く測地線の本数
 const RA = 0.13;              // 直角記号の大きさ（内在的な長さ）
 
@@ -278,9 +377,10 @@ function fit(cv, cssH) {
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   }
   const ctx = cv.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  return { ctx, w, h };
+  const k = UI.scale;
+  ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
+  ctx.clearRect(0, 0, w / k, h / k);
+  return { ctx, w: w / k, h: h / k };   // 論理座標を 1/k に縮めることで文字と線が k 倍に見える
 }
 function poly(ctx, pts) {
   ctx.beginPath();
@@ -371,7 +471,7 @@ function proj3(p, yaw, pitch) {
 }
 function drawSphere(cv) {
   const { ctx, w, h } = fit(cv);
-  const R = Math.min(w, h) * 0.40, cx = w * 0.5, cy = h * 0.5;
+  const R = Math.min(w, h) * 0.385, cx = w * 0.5, cy = h * 0.54;   // 北極の上にラベル用の余白を残す
   const s = S.s, d = S.d;
   const sc = q => { const p = proj3(q, S.yaw, S.pitch); return [cx + p[0] * R, cy + p[1] * R, p[2]]; };
 
@@ -423,10 +523,10 @@ function drawSphere(cv) {
   if (s < PI / 2 - 0.04) {                       // まだ届いていない
     ctx.strokeStyle = 'rgba(255,123,123,.55)'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(np[0], np[1], 5, 0, TAU); ctx.stroke();
-    label(ctx, np[0], np[1] - 15, 'ここで交わる', 'rgba(255,123,123,.75)', 'center', 11);
+    label(ctx, np[0], Math.max(np[1] - 15, 10), 'ここで交わる', 'rgba(255,123,123,.75)', 'center', 11);
   } else if (s <= PI / 2 + 0.04) {               // ちょうど交わった瞬間
     ctx.fillStyle = '#ff7b7b'; ctx.beginPath(); ctx.arc(np[0], np[1], 5, 0, TAU); ctx.fill();
-    label(ctx, np[0], np[1] - 22, '交わった！（北極）', '#ff7b7b', 'center', 12.5);
+    label(ctx, np[0], Math.max(np[1] - 22, 11), '交わった！（北極）', '#ff7b7b', 'center', 12.5);
   } else {                                       // 通り過ぎた（説明は下の読み取り欄に任せる）
     ctx.fillStyle = 'rgba(255,123,123,.55)'; ctx.beginPath(); ctx.arc(np[0], np[1], 3.4, 0, TAU); ctx.fill();
   }
@@ -534,7 +634,7 @@ function drawConnector(ctx, seg, D, s) {
 
 //------------------------------------------------- グラフ
 function drawGraph(cv) {
-  const { ctx, w, h } = fit(cv, 170);
+  const { ctx, w, h } = fit(cv);
   const L = 44, Rm = 12, T = 12, B = 36;
   const gw = w - L - Rm, gh = h - T - B;
   const d = S.d, sMax = S.sMax;
@@ -571,7 +671,7 @@ function drawGraph(cv) {
   // Y = 0 の線
   ctx.strokeStyle = 'rgba(255,123,123,.55)'; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(L + gw, Y(0)); ctx.stroke();
-  label(ctx, L + 5, Y(0) - 9, 'Y = 0 ⇔ 交わる', '#ff7b7b', 'left', 10.5);
+  label(ctx, L + 5, Y(0) + 11, 'Y = 0 ⇔ 交わる', '#ff7b7b', 'left', 10.5);
 
   // 共役点 s = π/2
   if (PI / 2 <= sMax) {
@@ -696,20 +796,71 @@ document.getElementById('opt-ghost').addEventListener('change', e => { S.showGho
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
 })();
 
-// キーボード
+//------------------------------------------------- 場面送り・発表モード
+function syncSliders() {
+  slS.value = S.s; slD.value = S.d;
+  document.getElementById('sl-s-v').textContent = S.s.toFixed(2) + ' r';
+  document.getElementById('sl-d-v').textContent = S.d.toFixed(2) + ' r';
+}
+function showScene(i) {
+  S.scene = (i + SCENES.length) % SCENES.length;
+  const sc = SCENES[S.scene];
+  setPlaying(false);
+  S.s = sc.s; S.d = sc.d;
+  syncSliders();
+  document.getElementById('sc-no').textContent = (S.scene + 1) + ' / ' + SCENES.length;
+  document.getElementById('sc-cap').textContent = sc.cap;
+  S.dirty = true;
+}
+function setPresent(on) {
+  S.present = on;
+  document.body.classList.toggle('present', on);
+  document.getElementById('btn-present').classList.toggle('active', on);
+  UI.scale = on ? 1.45 : 1;
+  S.dirty = true;
+}
+function toggleFull() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+document.getElementById('btn-present').addEventListener('click', () => setPresent(!S.present));
+document.getElementById('btn-full').addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', () => { S.dirty = true; });
+const help = document.getElementById('help');
+help.addEventListener('click', () => help.classList.remove('on'));
+
+// キーボード（→ ← は場面送り。プレゼン用リモコンの進む／戻るがそのまま使えます）
 window.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
-  if (e.key === ' ') { e.preventDefault(); document.getElementById('btn-play').click(); }
-  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-    e.preventDefault(); setPlaying(false);
-    S.s = clamp(S.s + (e.key === 'ArrowRight' ? 0.04 : -0.04), 0, S.sMax);
-    slS.value = S.s; document.getElementById('sl-s-v').textContent = S.s.toFixed(2) + ' r'; S.dirty = true;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const k = e.key;
+  if (k === 'Escape') { help.classList.remove('on'); return; }
+  if (k === 'h' || k === 'H' || k === '?') { e.preventDefault(); help.classList.toggle('on'); return; }
+  if (help.classList.contains('on')) { help.classList.remove('on'); return; }
+
+  if (k === 'ArrowRight' || k === 'PageDown') {
+    e.preventDefault();
+    if (e.shiftKey) { setPlaying(false); S.s = clamp(S.s + 0.05, 0, S.sMax); syncSliders(); S.dirty = true; }
+    else showScene(S.scene + 1);
+  } else if (k === 'ArrowLeft' || k === 'PageUp') {
+    e.preventDefault();
+    if (e.shiftKey) { setPlaying(false); S.s = clamp(S.s - 0.05, 0, S.sMax); syncSliders(); S.dirty = true; }
+    else showScene(S.scene - 1);
+  } else if (k === 'ArrowUp' || k === 'ArrowDown') {
+    e.preventDefault();
+    S.d = clamp(S.d + (k === 'ArrowUp' ? 0.04 : -0.04), 0.12, 1.20); syncSliders(); S.dirty = true;
+  } else if (k === ' ') { e.preventDefault(); document.getElementById('btn-play').click(); }
+  else if (k === 'r' || k === 'R') { e.preventDefault(); showScene(0); }
+  else if (k === 'p' || k === 'P') { e.preventDefault(); setPresent(!S.present); }
+  else if (k === 'f' || k === 'F') { e.preventDefault(); toggleFull(); }
+  else if (k === '0') { e.preventDefault(); S.yaw = 0; S.pitch = 0.40; S.dirty = true; }
+  else if (k >= '1' && k <= '9') {
+    const i = parseInt(k, 10) - 1;
+    if (i < SCENES.length) { e.preventDefault(); showScene(i); }
   }
 });
 
 window.addEventListener('resize', () => { S.dirty = true; });
-document.getElementById('sl-s-v').textContent = S.s.toFixed(2) + ' r';
-document.getElementById('sl-d-v').textContent = S.d.toFixed(2) + ' r';
+showScene(1);   // 差がいちばん見やすい場面から始める
 requestAnimationFrame(frame);
 </script>
 </body>
