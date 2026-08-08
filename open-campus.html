@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>研究室見学デモ — 曲面上の三角形の面積と内角の和について</title>
+<style>
+  :root {
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --border:#2a323d;
+    --text:#d6dde6; --muted:#9ba7b6; --accent:#4ea1ff; --accent2:#ffb454; --good:#5ad19a; --bad:#ff7b7b;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1180px; margin:0 auto; padding:34px 22px 56px; }
+
+  header { margin-bottom:26px; }
+  .eyebrow { font-size:13px; color:var(--accent); letter-spacing:.04em; margin:0 0 6px; font-weight:600; }
+  h1 { font-size:31px; margin:0 0 8px; line-height:1.35; }
+  .lead { font-size:15px; color:var(--muted); margin:0; line-height:1.75; max-width:840px; }
+
+  .howto { display:flex; flex-wrap:wrap; align-items:center; gap:8px 22px;
+    background:linear-gradient(90deg,rgba(255,180,84,.13),rgba(255,180,84,.03));
+    border:1px solid #5a4526; border-left:4px solid var(--accent2); border-radius:10px;
+    padding:12px 18px; margin:22px 0 30px; font-size:14px; }
+  .howto b { color:var(--accent2); }
+  kbd { background:#233040; border:1px solid var(--border); border-bottom-width:2px; border-radius:5px;
+    padding:2px 8px; font-family:inherit; font-size:13px; color:var(--text); margin-right:5px; }
+
+  .sec { font-size:13px; color:var(--muted); font-weight:600; letter-spacing:.06em;
+    border-bottom:1px solid var(--border); padding-bottom:8px; margin:34px 0 16px; }
+  .sec:first-of-type { margin-top:0; }
+
+  .main-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  @media (max-width:940px){ .main-grid { grid-template-columns:1fr; } }
+
+  a.big { display:flex; flex-direction:column; text-decoration:none; color:inherit;
+    background:var(--panel); border:1px solid var(--border); border-radius:14px; overflow:hidden;
+    transition:transform .13s, border-color .13s, background .13s; }
+  a.big:hover { transform:translateY(-3px); border-color:var(--accent); background:#1a2130; }
+  a.big:focus-visible { outline:3px solid #ffd166; outline-offset:3px; }
+  a.big .art { height:126px; background:#0f1520; border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center; }
+  a.big .art svg { width:100%; height:100%; }
+  a.big .body { padding:15px 17px 18px; display:flex; flex-direction:column; gap:9px; flex:1; }
+  .rowtop { display:flex; align-items:center; gap:9px; }
+  .num { flex:0 0 auto; width:27px; height:27px; border-radius:50%; background:var(--accent2); color:#2a1c05;
+    font-weight:700; font-size:15px; display:flex; align-items:center; justify-content:center; }
+  .slide { font-size:11.5px; color:var(--accent); border:1px solid #2f4a6b; background:rgba(78,161,255,.1);
+    border-radius:20px; padding:3px 11px; font-weight:600; }
+  a.big h2 { font-size:19px; margin:0; line-height:1.4; }
+  a.big p { font-size:13px; color:var(--muted); margin:0; line-height:1.7; flex:1; }
+  .punch { font-size:13.5px; background:#0e1116; border:1px solid var(--border); border-radius:8px;
+    padding:9px 11px; line-height:1.6; font-variant-numeric:tabular-nums; }
+  .punch b { color:var(--good); font-size:15px; }
+  .punch .x { color:var(--bad); }
+
+  .sub-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+  @media (max-width:760px){ .sub-grid { grid-template-columns:1fr; } }
+  a.small { display:block; text-decoration:none; color:inherit; background:var(--panel2);
+    border:1px solid var(--border); border-radius:11px; padding:14px 17px; transition:border-color .13s, background .13s; }
+  a.small:hover { border-color:var(--accent); background:#232c3a; }
+  a.small:focus-visible { outline:3px solid #ffd166; outline-offset:3px; }
+  a.small h3 { font-size:15px; margin:0 0 5px; }
+  a.small .slide { display:inline-block; margin-bottom:7px; }
+  a.small p { font-size:12.5px; color:var(--muted); margin:0; line-height:1.65; }
+  .ext { font-size:11px; color:var(--muted); }
+
+  .takeaway { margin-top:38px; background:var(--panel); border:1px solid var(--border);
+    border-radius:14px; padding:22px 24px; text-align:center; }
+  .takeaway .t1 { font-size:14px; color:var(--muted); margin:0 0 12px; }
+  .takeaway .url { font-size:clamp(17px,3.1vw,30px); font-weight:700; color:var(--accent2);
+    word-break:break-all; line-height:1.4; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .takeaway .t2 { font-size:12.5px; color:var(--muted); margin:13px 0 0; line-height:1.7; }
+
+  footer { margin-top:34px; padding-top:16px; border-top:1px solid var(--border);
+    font-size:12px; color:var(--muted); line-height:1.8; }
+  footer a { color:var(--accent); text-decoration:none; }
+  footer a:hover { text-decoration:underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">東京理科大学 理学部第一部数学科　小池直之研究室　見学</p>
+  <h1>曲面上の三角形の面積と内角の和について<br><span style="font-size:.62em;color:var(--muted);font-weight:600">— その場で動かして確かめるデモ</span></h1>
+  <p class="lead">スライドの話に合わせて動かす 3 つのデモです。どれもブラウザだけで動き、インターネットに繋がっていなくても使えます。番号順に見ていくと、スライドの流れとそのまま重なります。</p>
+</header>
+
+<div class="howto">
+  <span><b>操作はキーボードだけで完結します</b></span>
+  <span><kbd>→</kbd><kbd>←</kbd>場面を進む／戻る（プレゼン用リモコンでも動きます）</span>
+  <span><kbd>P</kbd>発表モード（文字を大きく）</span>
+  <span><kbd>F</kbd>全画面</span>
+  <span><kbd>H</kbd>キー一覧</span>
+</div>
+
+<div class="sec">まず動かすデモ</div>
+<div class="main-grid">
+
+  <a class="big" href="great-circle-routes.html">
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 220 126" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="110" cy="63" r="46" fill="none" stroke="#4a5f7a" stroke-width="1.2"/>
+        <ellipse cx="110" cy="63" rx="46" ry="16" fill="none" stroke="#3c4d63" stroke-width="1"/>
+        <ellipse cx="110" cy="63" rx="17" ry="46" fill="none" stroke="#3c4d63" stroke-width="1"/>
+        <path d="M70 76 Q110 34 150 58" fill="none" stroke="#5ad19a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M70 76 Q110 96 150 58" fill="none" stroke="#ff7b7b" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="70" cy="76" r="3.6" fill="#ffb454"/><circle cx="150" cy="58" r="3.6" fill="#ffb454"/>
+      </svg>
+    </div>
+    <div class="body">
+      <div class="rowtop"><span class="num">1</span><span class="slide">導入 ・ スライド p2〜5, p10</span></div>
+      <h2>地球の上の最短経路</h2>
+      <p>「なぜ飛行機は北を回るのか」から入ります。地図でまっすぐな線と、球面の最短線（大圏航路）を並べて比べ、実在の 3 都市が作る球面三角形まで進みます。</p>
+      <div class="punch">東京 → ロンドン<br><b>9,559 km</b> ／ 地図の直線は <span class="x">11,294 km</span><br>最短経路は<b>北緯 70.9°</b>＝北極圏の中を通る</div>
+    </div>
+  </a>
+
+  <a class="big" href="geodesic-spread.html">
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 220 126" xmlns="http://www.w3.org/2000/svg">
+        <line x1="18" y1="104" x2="202" y2="104" stroke="#ffb454" stroke-width="2.6"/>
+        <line x1="38" y1="104" x2="38" y2="34" stroke="#8b98a8" stroke-width="2.2"/>
+        <line x1="62" y1="104" x2="62" y2="34" stroke="#8b98a8" stroke-width="2.2"/>
+        <path d="M100 104 Q104 62 112 30" fill="none" stroke="#ff9f45" stroke-width="2.4"/>
+        <path d="M124 104 Q120 62 112 30" fill="none" stroke="#ff9f45" stroke-width="2.4"/>
+        <circle cx="112" cy="30" r="4" fill="#ff7b7b"/>
+        <path d="M160 104 Q154 62 144 30" fill="none" stroke="#6bb6ff" stroke-width="2.4"/>
+        <path d="M184 104 Q190 62 200 30" fill="none" stroke="#6bb6ff" stroke-width="2.4"/>
+      </svg>
+    </div>
+    <div class="body">
+      <div class="rowtop"><span class="num">2</span><span class="slide">スライド p20〜23</span></div>
+      <h2>測地線の広がりとヤコビ場</h2>
+      <p>l<sub>0</sub> に直交する 2 本の最短線は交わるか。平面・球面・双曲平面を横に並べて同時に走らせ、ヤコビ方程式の解と重ねます。</p>
+      <div class="punch">球面では <b>s = πr/2</b> でぴたりと 0<br>平面と双曲平面では<b>決して交わらない</b></div>
+    </div>
+  </a>
+
+  <a class="big" href="isosceles-base.html">
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 220 126" xmlns="http://www.w3.org/2000/svg">
+        <path d="M40 26 L22 92 Q40 84 58 92 Z" fill="rgba(255,159,69,.14)" stroke="#ff9f45" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M110 26 L88 92 L132 92 Z" fill="rgba(200,210,222,.12)" stroke="#c8d2de" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M180 26 L154 92 Q180 102 206 92 Z" fill="rgba(107,182,255,.14)" stroke="#6bb6ff" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="body">
+      <div class="rowtop"><span class="num">3</span><span class="slide">スライド p24〜28 ・ 問 1〜4</span></div>
+      <h2>二等辺三角形の底辺くらべ</h2>
+      <p>同じ頂角 α・同じ斜辺 a で作った三角形の底辺を 3 つの世界で比べます。スライドの問 1〜問 4 はキー <kbd style="margin:0 2px">1</kbd>〜<kbd style="margin:0 2px">6</kbd> で再現できます。</p>
+      <div class="punch"><b>b<sub>s</sub> &lt; b<sub>e</sub> &lt; b<sub>h</sub></b>　（球面 &lt; 平面 &lt; 双曲平面）<br>半角に直すと 3 式がそろい、<b>すべての α, a</b> で成立</div>
+    </div>
+  </a>
+
+</div>
+
+<div class="sec">もっと見せたいときに</div>
+<div class="sub-grid">
+  <a class="small" href="gauss-bonnet.html">
+    <span class="slide">スライド p5〜11</span>
+    <h3>測地線と Gauss–Bonnet の定理</h3>
+    <p>いろいろな曲面の上に測地線三角形を描き、内角の和とガウス曲率の積分が一致することを数値で確かめます。頂点はドラッグで動かせます。トーラスや擬球面も収録。</p>
+  </a>
+  <a class="small" href="curvature-visualizer.html">
+    <span class="slide">スライド p7〜8</span>
+    <h3>曲面の曲率ビジュアライザ</h3>
+    <p>ガウス曲率 K・平均曲率 H・主曲率 λ, μ を色で表示します。「K とは何か」を説明するときに、点ごとの曲率と点の種類（楕円点・双曲点・放物点）を見せられます。</p>
+  </a>
+</div>
+
+<div class="sec">この先にある研究 <span style="font-weight:400">— 高校生に「大学で何をしているか」を見せるなら</span></div>
+<div class="sub-grid">
+  <a class="small" href="https://nagajin.github.io/mean-curvature-flow/">
+    <h3>平均曲率流シミュレータ <span class="ext">（別サイト）</span></h3>
+    <p>「シャボン玉はなぜ丸くなるのか」。曲率にしたがって形が動いていく様子を、曲線と曲面の両方で見られます。今日の曲率の話がそのまま動く図形の話につながります。</p>
+  </a>
+  <a class="small" href="https://nagajin.github.io/equifocal-demos/">
+    <h3>等焦部分多様体シミュレータ <span class="ext">（別サイト）</span></h3>
+    <p>小池先生のご専門に近いテーマです。切断の上に焦超平面がどう並ぶかを動かして見られます。今日の話の先に、どんな幾何が広がっているかの一端になります。</p>
+  </a>
+</div>
+
+<div class="takeaway">
+  <p class="t1">あとから自分のスマートフォンやパソコンでも触れます</p>
+  <div class="url">nagajin.github.io/differential-geometry-demos</div>
+  <p class="t2">このページも同じ場所の <code>open-campus.html</code> にあります。<br>すべて単一の HTML ファイルで、外部のライブラリもサーバも使っていません。</p>
+</div>
+
+<footer>
+  ▸ <a href="index.html">デモ一覧（全 9 本）</a>　／　数学的背景は東京理科大学 小池直之先生の講義・研究にもとづいています。<br>
+  Single-file, zero-dependency. Rendered with the HTML Canvas 2D API.
+</footer>
+
+</div>
+</body>
+</html>

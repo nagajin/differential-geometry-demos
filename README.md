@@ -8,6 +8,9 @@
 
 **デモ一覧:** https://nagajin.github.io/differential-geometry-demos/
 
+**研究室見学（オープンキャンパス）用の入口:** https://nagajin.github.io/differential-geometry-demos/open-campus.html
+— 「曲面上の三角形の面積と内角の和について」の話に合わせて 3 本をスライド順に並べたページ。
+
 | デモ | 内容 | リンク |
 |---|---|---|
 | 地球の上の最短経路 | 大圏航路と航程線、実在都市の球面三角形 | [great-circle-routes.html](https://nagajin.github.io/differential-geometry-demos/great-circle-routes.html) |
