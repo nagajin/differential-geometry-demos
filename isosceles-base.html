@@ -87,6 +87,9 @@
   #keybar { display:flex; flex-wrap:wrap; gap:5px 18px; font-size:11px; color:var(--muted); padding:4px 2px 0; }
   kbd { background:#233040; border:1px solid var(--border); border-bottom-width:2px; border-radius:5px;
     padding:1px 6px; font-family:inherit; font-size:.92em; color:var(--text); margin-right:4px; }
+
+  /* スマートフォンにはキーボードが無いので、キー操作の帯は出さない */
+  @media (max-width:700px){ #keybar, #scenebar .hintk { display:none; } }
   #help { position:fixed; inset:0; background:rgba(8,10,14,.9); z-index:50; display:none;
     align-items:center; justify-content:center; }
   #help.on { display:flex; }
