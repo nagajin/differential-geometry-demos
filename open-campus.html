@@ -78,23 +78,31 @@
     font-size:12px; color:var(--muted); line-height:1.8; }
   footer a { color:var(--accent); text-decoration:none; }
   footer a:hover { text-decoration:underline; }
+
+  /* スマートフォンではキーボードが無いので、キー操作の案内は出さない */
+  @media (max-width:700px){
+    .kbonly { display:none; }
+    .wrap { padding:26px 16px 44px; }
+    h1 { font-size:26px; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
 
 <header>
-  <p class="eyebrow">東京理科大学 理学部第一部数学科　小池直之研究室　見学</p>
-  <h1>曲面上の三角形の面積と内角の和について<br><span style="font-size:.62em;color:var(--muted);font-weight:600">— その場で動かして確かめるデモ</span></h1>
-  <p class="lead">スライドの話に合わせて動かす 3 つのデモです。どれもブラウザだけで動き、インターネットに繋がっていなくても使えます。番号順に見ていくと、スライドの流れとそのまま重なります。</p>
+  <p class="eyebrow">東京理科大学 理学部第一部数学科　小池直之研究室</p>
+  <h1>曲面上の三角形の面積と内角の和について<br><span style="font-size:.62em;color:var(--muted);font-weight:600">— 研究室見学で動かしたデモ</span></h1>
+  <p class="lead">研究室見学に来てくれたみなさんへ。当日その場で動かしたデモを、そのまま置いてあります。番号の順に見ていくと当日の話の流れをたどれますが、好きなところから触ってもらってかまいません。<br>
+  スマートフォンでも動きます。画面が広いほうが見やすいので、じっくり触るならパソコンがおすすめです。</p>
 </header>
 
 <div class="howto">
-  <span><b>操作はキーボードだけで完結します</b></span>
-  <span><kbd>→</kbd><kbd>←</kbd>場面を進む／戻る（プレゼン用リモコンでも動きます）</span>
-  <span><kbd>P</kbd>発表モード（文字を大きく）</span>
-  <span><kbd>F</kbd>全画面</span>
-  <span><kbd>H</kbd>キー一覧</span>
+  <span><b>使い方</b></span>
+  <span>画面にあるスライダーやボタンを動かすと、図がその場で変わります。指でも動かせます。</span>
+  <span class="kbonly"><b style="color:var(--muted);font-weight:600">パソコンなら</b>
+    <kbd>→</kbd><kbd>←</kbd>場面が進む／戻る（まずはこれだけで一通り見られます）
+    <kbd>P</kbd>文字を大きくする　<kbd>F</kbd>全画面　<kbd>H</kbd>キーの一覧</span>
 </div>
 
 <div class="sec">まず動かすデモ</div>
@@ -112,9 +120,9 @@
       </svg>
     </div>
     <div class="body">
-      <div class="rowtop"><span class="num">1</span><span class="slide">導入 ・ スライド p2〜5, p10</span></div>
+      <div class="rowtop"><span class="num">1</span><span class="slide">当日の資料 p2〜5, p10</span></div>
       <h2>地球の上の最短経路</h2>
-      <p>「なぜ飛行機は北を回るのか」から入ります。地図でまっすぐな線と、球面の最短線（大圏航路）を並べて比べ、実在の 3 都市が作る球面三角形まで進みます。</p>
+      <p>東京からロンドンへ行くとき、飛行機はなぜ北へ大きく回るのか。地図の上でまっすぐな線と、地球という曲面の上での本当の最短の道を並べて比べられます。実在の 3 都市で三角形を作ると、内角の和が 180° を超えることも確かめられます。</p>
       <div class="punch">東京 → ロンドン<br><b>9,559 km</b> ／ 地図の直線は <span class="x">11,294 km</span><br>最短経路は<b>北緯 70.9°</b>＝北極圏の中を通る</div>
     </div>
   </a>
@@ -133,9 +141,9 @@
       </svg>
     </div>
     <div class="body">
-      <div class="rowtop"><span class="num">2</span><span class="slide">スライド p20〜23</span></div>
+      <div class="rowtop"><span class="num">2</span><span class="slide">当日の資料 p20〜23</span></div>
       <h2>測地線の広がりとヤコビ場</h2>
-      <p>l<sub>0</sub> に直交する 2 本の最短線は交わるか。平面・球面・双曲平面を横に並べて同時に走らせ、ヤコビ方程式の解と重ねます。</p>
+      <p>まっすぐ進んでいるつもりの 2 本の線が、進むうちに近づいたり離れたりします。平面・球面・双曲平面を横に並べて同時に走らせると、曲がり方の違いがそのまま「2 本が交わるかどうか」を決めていることが見えます。</p>
       <div class="punch">球面では <b>s = πr/2</b> でぴたりと 0<br>平面と双曲平面では<b>決して交わらない</b></div>
     </div>
   </a>
@@ -149,49 +157,51 @@
       </svg>
     </div>
     <div class="body">
-      <div class="rowtop"><span class="num">3</span><span class="slide">スライド p24〜28 ・ 問 1〜4</span></div>
+      <div class="rowtop"><span class="num">3</span><span class="slide">当日の資料 p24〜28 ・ 問 1〜4</span></div>
       <h2>二等辺三角形の底辺くらべ</h2>
-      <p>同じ頂角 α・同じ斜辺 a で作った三角形の底辺を 3 つの世界で比べます。スライドの問 1〜問 4 はキー <kbd style="margin:0 2px">1</kbd>〜<kbd style="margin:0 2px">6</kbd> で再現できます。</p>
+      <p>2 つの辺の長さと、その間の角を同じにして三角形を作っても、世界が違うと底辺の長さが変わります。球面では短く、双曲平面では長くなる。当日の問 1〜問 4 はキー <kbd style="margin:0 2px">1</kbd>〜<kbd style="margin:0 2px">6</kbd> でそのまま出せます。</p>
       <div class="punch"><b>b<sub>s</sub> &lt; b<sub>e</sub> &lt; b<sub>h</sub></b>　（球面 &lt; 平面 &lt; 双曲平面）<br>半角に直すと 3 式がそろい、<b>すべての α, a</b> で成立</div>
     </div>
   </a>
 
 </div>
 
-<div class="sec">もっと見せたいときに</div>
+<div class="sec">もっと知りたい人へ</div>
 <div class="sub-grid">
   <a class="small" href="gauss-bonnet.html">
-    <span class="slide">スライド p5〜11</span>
+    <span class="slide">当日の資料 p5〜11</span>
     <h3>測地線と Gauss–Bonnet の定理</h3>
-    <p>いろいろな曲面の上に測地線三角形を描き、内角の和とガウス曲率の積分が一致することを数値で確かめます。頂点はドラッグで動かせます。トーラスや擬球面も収録。</p>
+    <p>曲面の上に三角形を描くと、内角の和と「曲がり具合を足し合わせたもの」がぴったり一致します。これがガウス・ボンネの定理です。頂点をドラッグして動かすと、両方の数値が同時に変わりながら一致し続けるのが見えます。ドーナツ型やラッパ型の曲面も入っています。</p>
   </a>
   <a class="small" href="curvature-visualizer.html">
-    <span class="slide">スライド p7〜8</span>
+    <span class="slide">当日の資料 p7〜8</span>
     <h3>曲面の曲率ビジュアライザ</h3>
-    <p>ガウス曲率 K・平均曲率 H・主曲率 λ, μ を色で表示します。「K とは何か」を説明するときに、点ごとの曲率と点の種類（楕円点・双曲点・放物点）を見せられます。</p>
+    <p>そもそも「曲がり具合」とは何かを色で見るデモです。同じ曲面でも場所によって曲がり方が違うこと、お椀のような点と馬の鞍のような点があることを、実際にクリックして確かめられます。</p>
   </a>
 </div>
 
-<div class="sec">この先にある研究 <span style="font-weight:400">— 高校生に「大学で何をしているか」を見せるなら</span></div>
+<div class="sec">大学ではこんなことをしています</div>
 <div class="sub-grid">
   <a class="small" href="https://nagajin.github.io/mean-curvature-flow/">
-    <h3>平均曲率流シミュレータ <span class="ext">（別サイト）</span></h3>
-    <p>「シャボン玉はなぜ丸くなるのか」。曲率にしたがって形が動いていく様子を、曲線と曲面の両方で見られます。今日の曲率の話がそのまま動く図形の話につながります。</p>
+    <h3>平均曲率流シミュレータ <span class="ext">（別のサイトが開きます）</span></h3>
+    <p>シャボン玉はなぜ丸くなるのか。曲がり具合にしたがって形そのものがだんだん変わっていく様子を、曲線と曲面の両方で見られます。見学で扱った曲率の話は、こういう「動く図形」の研究につながっています。</p>
   </a>
   <a class="small" href="https://nagajin.github.io/equifocal-demos/">
-    <h3>等焦部分多様体シミュレータ <span class="ext">（別サイト）</span></h3>
-    <p>小池先生のご専門に近いテーマです。切断の上に焦超平面がどう並ぶかを動かして見られます。今日の話の先に、どんな幾何が広がっているかの一端になります。</p>
+    <h3>等焦部分多様体シミュレータ <span class="ext">（別のサイトが開きます）</span></h3>
+    <p>小池先生が実際に研究しているテーマに近いものです。今日の話よりずっと先の内容なので、いま全部わからなくて大丈夫です。大学の数学がどんな景色に続いているのか、雰囲気だけでも見てみてください。</p>
   </a>
 </div>
 
 <div class="takeaway">
-  <p class="t1">あとから自分のスマートフォンやパソコンでも触れます</p>
+  <p class="t1">このページの場所です。ブックマークしておけば、いつでも開けます</p>
   <div class="url">nagajin.github.io/differential-geometry-demos</div>
-  <p class="t2">このページも同じ場所の <code>open-campus.html</code> にあります。<br>すべて単一の HTML ファイルで、外部のライブラリもサーバも使っていません。</p>
+  <p class="t2">見学で使った 3 つのデモは、上の <code>open-campus.html</code> のページにまとまっています。<br>
+  すべて 1 つの HTML ファイルだけで動いていて、外部のライブラリもサーバも使っていません。<br>
+  プログラミングに興味がある人は、ブラウザの「ページのソースを表示」から中身をそのまま読めます。</p>
 </div>
 
 <footer>
-  ▸ <a href="index.html">デモ一覧（全 9 本）</a>　／　数学的背景は東京理科大学 小池直之先生の講義・研究にもとづいています。<br>
+  ▸ <a href="index.html">ほかのデモも見る（全 9 本）</a>　／　数学的背景は東京理科大学 小池直之先生の講義・研究にもとづいています。<br>
   Single-file, zero-dependency. Rendered with the HTML Canvas 2D API.
 </footer>
 
