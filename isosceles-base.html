@@ -704,6 +704,7 @@ help.addEventListener('click', () => help.classList.remove('on'));
 // キーボード（→ ← は場面送り。プレゼン用リモコンの進む／戻るがそのまま使えます）
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;   // Cmd+1 のタブ切替などブラウザ側の操作を邪魔しない
   const k = e.key;
   if (k === 'Escape') { help.classList.remove('on'); return; }
   if (k === 'h' || k === 'H' || k === '?') { e.preventDefault(); help.classList.toggle('on'); return; }
