@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>地球の上の最短経路 — 微分幾何デモ</title>
+<style>
+  :root {
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --border:#2a323d;
+    --text:#d6dde6; --muted:#9ba7b6; --accent:#4ea1ff; --accent2:#ffb454;
+    --good:#5ad19a; --bad:#ff7b7b;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; min-height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif; }
+  #app { display:flex; flex-direction:column; min-height:100vh; padding:12px 14px 18px; gap:10px; }
+
+  h1 { font-size:17px; margin:0 0 3px; }
+  .sub { color:var(--muted); font-size:11.5px; margin:0; line-height:1.5; }
+  .nav { font-size:11px; margin:5px 0 0; color:var(--muted); }
+  .nav a { color:var(--accent); text-decoration:none; }
+  .nav a:hover { text-decoration:underline; }
+  .quest { background:linear-gradient(90deg,rgba(78,161,255,.14),rgba(78,161,255,.03));
+    border:1px solid #2f4a6b; border-left:4px solid var(--accent); border-radius:8px;
+    padding:7px 12px; margin-top:7px; font-size:13.5px; line-height:1.55; }
+  .quest b { color:var(--accent); }
+
+  #panels { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+  .card > h2 { font-size:12.5px; margin:0; padding:8px 11px 7px; font-weight:600; color:var(--accent);
+    border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .card > h2 .k { font-size:11px; font-weight:500; color:var(--muted); }
+  .cv-wrap { flex:1 1 auto; position:relative; min-height:360px; }
+  canvas.scene { display:block; width:100%; height:100%;
+    background:radial-gradient(circle at 50% 45%,#131a24 0%,#0e1116 74%); touch-action:none; }
+  #cv-globe { cursor:grab; } #cv-globe:active { cursor:grabbing; }
+  canvas:focus-visible, button:focus-visible, select:focus-visible { outline:3px solid #ffd166; outline-offset:2px; }
+
+  #lower { display:grid; grid-template-columns:1fr 330px; gap:10px; }
+  @media (max-width:1080px){ #lower, #panels { grid-template-columns:1fr; } .cv-wrap { flex:0 0 auto; height:340px; min-height:0; } }
+  .box { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:10px 13px 12px; }
+  .box h2 { font-size:12px; margin:0 0 8px; color:var(--accent); font-weight:600; }
+  .group { background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:11px 12px; }
+  .group h2 { font-size:12px; margin:0 0 9px; color:var(--accent); font-weight:600; }
+
+  .rows { font-variant-numeric:tabular-nums; }
+  .rows .r { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:3px 0; }
+  .rows .r .lb { color:var(--muted); font-size:11.5px; }
+  .rows .r .vv { font-size:15px; font-weight:600; }
+  .rows .r.big .vv { font-size:19px; }
+  .g1 { color:var(--good); } .g2 { color:var(--bad); } .g3 { color:var(--accent2); }
+  hr.sep { border:none; border-top:1px solid var(--border); margin:8px 0; }
+  .note { color:var(--muted); font-size:11px; line-height:1.6; margin-top:7px; }
+  .gb { background:#0e1116; border:1px solid var(--border); border-radius:8px; padding:8px 10px;
+    font-size:12px; line-height:1.8; margin-top:8px; font-variant-numeric:tabular-nums; }
+  .gb .num { color:var(--accent2); }
+
+  label.sel { display:flex; align-items:center; justify-content:space-between; gap:9px; margin:8px 0; font-size:12px; }
+  label.sel span { color:var(--muted); flex:0 0 auto; }
+  select { flex:1; min-width:0; background:#233040; color:var(--text); border:1px solid var(--border);
+    border-radius:7px; padding:6px 8px; font-size:12px; font-family:inherit; }
+  button { background:#233040; color:var(--text); border:1px solid var(--border); border-radius:8px;
+    padding:7px 10px; font-size:12px; cursor:pointer; font-family:inherit; }
+  button:hover { background:#2c3c50; border-color:#3a4a5e; }
+  button.active { background:var(--accent2); color:#2a1c05; border-color:var(--accent2); font-weight:600; }
+  .btn-row { display:flex; gap:6px; } .btn-row button { flex:1; }
+  .preset-grid { display:grid; grid-template-columns:1fr; gap:6px; margin-top:2px; }
+  .check { display:flex; align-items:center; gap:8px; margin:7px 0; cursor:pointer; font-size:12px; }
+  .check input { accent-color:var(--accent); width:15px; height:15px; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:6px; }
+  .legend i { display:inline-block; width:16px; height:0; border-top:3px solid; vertical-align:middle; margin-right:5px; }
+  code { background:#0e1116; padding:1px 5px; border-radius:4px; color:var(--accent2); font-size:11px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<header>
+  <h1>地球の上の最短経路 — 大圏航路と球面三角形</h1>
+  <p class="sub">地球という曲面の上で「まっすぐ」とは何か。飛行機の航路と、実在の都市が作る三角形で確かめます。</p>
+  <p class="nav">▸ <a href="https://nagajin.github.io/differential-geometry-demos/">デモ一覧</a> &nbsp;/&nbsp;
+    <a href="gauss-bonnet.html">測地線と Gauss–Bonnet</a> &nbsp;/&nbsp;
+    <a href="isosceles-base.html">二等辺三角形の底辺くらべ</a></p>
+  <div class="quest" id="quest">—</div>
+</header>
+
+<div id="panels">
+  <section class="card">
+    <h2><span>地球儀（球面 S<sup>2</sup>）</span><span class="k">ドラッグで回転</span></h2>
+    <div class="cv-wrap"><canvas id="cv-globe" class="scene" tabindex="0" role="application"
+      aria-label="地球儀の3次元表示。大圏航路と航程線を比較できます。ドラッグで回転できます。"></canvas></div>
+  </section>
+  <section class="card">
+    <h2><span>メルカトル図法の地図</span><span class="k">緯線・経線と都市の略図（海岸線は描いていません）</span></h2>
+    <div class="cv-wrap"><canvas id="cv-map" class="scene" role="img"
+      aria-label="メルカトル図法の地図。航程線は直線、大圏航路は北へふくらむ曲線として現れます。"></canvas></div>
+  </section>
+</div>
+
+<div id="lower">
+  <div class="box" id="readout">
+    <h2 id="ro-title">—</h2>
+    <div class="rows" id="ro-rows"></div>
+    <div class="gb" id="ro-gb"></div>
+    <div class="legend" id="ro-legend"></div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="group">
+      <h2>モード</h2>
+      <div class="btn-row">
+        <button id="mode-route" class="active">最短経路くらべ</button>
+        <button id="mode-tri">球面三角形</button>
+      </div>
+      <label class="sel" id="row-a"><span>出発地</span><select id="sel-a"></select></label>
+      <label class="sel" id="row-b"><span>目的地</span><select id="sel-b"></select></label>
+      <label class="sel" id="row-c" style="display:none"><span>3 点目</span><select id="sel-c"></select></label>
+      <label class="check"><input type="checkbox" id="opt-rhumb" checked> 地図でまっすぐな線（航程線）も描く</label>
+      <label class="check"><input type="checkbox" id="opt-arctic" checked> 北極圏（北緯 66.6°）を示す</label>
+      <button id="btn-face" style="width:100%;margin-top:4px">経路を正面に向ける</button>
+    </div>
+
+    <div class="group">
+      <h2>おすすめの組み合わせ</h2>
+      <div class="preset-grid">
+        <button data-a="東京" data-b="ロンドン">東京 → ロンドン（北極圏を越える）</button>
+        <button data-a="東京" data-b="ニューヨーク">東京 → ニューヨーク</button>
+        <button data-a="ロサンゼルス" data-b="ロンドン">ロサンゼルス → ロンドン</button>
+        <button data-a="シドニー" data-b="ケープタウン">シドニー → ケープタウン（南半球）</button>
+        <button data-a="シンガポール" data-b="ナイロビ">シンガポール → ナイロビ（赤道近く）</button>
+      </div>
+      <div class="note">赤道の近くどうしだと 2 本はほとんど重なります。高緯度を結ぶほど差が開くのは、緯線が「まっすぐ」ではないからです。</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+"use strict";
+//====================================================================
+//  地球の上の最短経路 — 単一HTML・依存ゼロ・Canvas 2D
+//
+//  ・大圏航路（球面の測地線）: 2 つの単位ベクトルを slerp して得る
+//  ・航程線（等角航路 / rhumb line）: メルカトル図法で直線になる曲線。
+//      等長緯度 ψ = ln tan(π/4 + φ/2) を使うと (ψ, λ) について線形。
+//      長さ = R·√(Δφ² + q²Δλ²),  q = Δφ/Δψ （Δψ→0 のときは cos φ）
+//  ・球面三角形の内角は球面余弦定理  cos A = (cos a − cos b cos c)/(sin b sin c)
+//    面積 = R²(A+B+C−π)  … Gauss–Bonnet（系 2）そのもの
+//====================================================================
+
+const TAU = Math.PI * 2, PI = Math.PI, D2R = PI / 180, R2D = 180 / PI;
+const R_EARTH = 6371.0;                 // km
+const LAT_CLIP = 80 * D2R;              // メルカトル図の緯度の打ち切り
+const ARCTIC = 66.5636;                 // 北極圏の緯度
+const clamp = (x, lo, hi) => x < lo ? lo : (x > hi ? hi : x);
+
+const CITIES = [
+  ['東京', 35.6762, 139.6503], ['大阪', 34.6937, 135.5023], ['ソウル', 37.5665, 126.9780],
+  ['北京', 39.9042, 116.4074], ['デリー', 28.6139, 77.2090], ['シンガポール', 1.3521, 103.8198],
+  ['ドバイ', 25.2048, 55.2708], ['モスクワ', 55.7558, 37.6173], ['ロンドン', 51.5074, -0.1278],
+  ['パリ', 48.8566, 2.3522], ['アンカレジ', 61.2181, -149.9003], ['ロサンゼルス', 34.0522, -118.2437],
+  ['ニューヨーク', 40.7128, -74.0060], ['ホノルル', 21.3069, -157.8583], ['サンパウロ', -23.5505, -46.6333],
+  ['ナイロビ', -1.2921, 36.8219], ['ケープタウン', -33.9249, 18.4241], ['シドニー', -33.8688, 151.2093]
+];
+const byName = n => CITIES.find(c => c[0] === n);
+
+const S = { mode: 'route', a: '東京', b: 'ロンドン', c: 'ニューヨーク',
+            rhumb: true, arctic: true, yaw: 0, pitch: 0, dirty: true };
+
+//------------------------------------------------- 球面のベクトル
+const toVec = (lat, lon) => { const f = lat * D2R, l = lon * D2R, cf = Math.cos(f); return [cf * Math.cos(l), cf * Math.sin(l), Math.sin(f)]; };
+const toLL = v => [Math.asin(clamp(v[2], -1, 1)) * R2D, Math.atan2(v[1], v[0]) * R2D];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function slerp(P, Q, t) {
+  const w = Math.acos(clamp(dot(P, Q), -1, 1));
+  if (w < 1e-9) return P.slice();
+  const s1 = Math.sin((1 - t) * w) / Math.sin(w), s2 = Math.sin(t * w) / Math.sin(w);
+  return [P[0] * s1 + Q[0] * s2, P[1] * s1 + Q[1] * s2, P[2] * s1 + Q[2] * s2];
+}
+const centralAngle = (A, B) => Math.acos(clamp(dot(A, B), -1, 1));
+
+// 大圏航路を (lat, lon) 列で（経度は連続に展開）
+function greatCirclePath(ca, cb, n) {
+  const A = toVec(ca[1], ca[2]), B = toVec(cb[1], cb[2]);
+  const out = [];
+  for (let i = 0; i <= n; i++) out.push(toLL(slerp(A, B, i / n)));
+  return unwrap(out);
+}
+// 航程線（等角航路）を (lat, lon) 列で
+function rhumbPath(ca, cb, n) {
+  const f1 = ca[1] * D2R, f2 = cb[1] * D2R;
+  let dl = (cb[2] - ca[2]) * D2R;
+  if (dl > PI) dl -= TAU; if (dl < -PI) dl += TAU;
+  const psi = f => Math.log(Math.tan(PI / 4 + clamp(f, -1.5, 1.5) / 2));
+  const p1 = psi(f1), p2 = psi(f2), dp = p2 - p1;
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const lat = Math.abs(dp) > 1e-12 ? (2 * Math.atan(Math.exp(p1 + t * dp)) - PI / 2) : (f1 + t * (f2 - f1));
+    out.push([lat * R2D, (ca[2] * D2R + t * dl) * R2D]);
+  }
+  return unwrap(out);
+}
+// 経度を ±180° でジャンプしないように連続化
+function unwrap(pts) {
+  for (let i = 1; i < pts.length; i++) {
+    let d = pts[i][1] - pts[i - 1][1];
+    while (d > 180) { pts[i][1] -= 360; d -= 360; }
+    while (d < -180) { pts[i][1] += 360; d += 360; }
+  }
+  return pts;
+}
+//------------------------------------------------- 距離
+const gcDist = (ca, cb) => R_EARTH * centralAngle(toVec(ca[1], ca[2]), toVec(cb[1], cb[2]));
+function rhumbDist(ca, cb) {
+  const f1 = ca[1] * D2R, f2 = cb[1] * D2R, df = f2 - f1;
+  let dl = (cb[2] - ca[2]) * D2R;
+  if (dl > PI) dl -= TAU; if (dl < -PI) dl += TAU;
+  const dp = Math.log(Math.tan(PI / 4 + f2 / 2) / Math.tan(PI / 4 + f1 / 2));
+  const q = Math.abs(dp) > 1e-12 ? df / dp : Math.cos(f1);
+  return R_EARTH * Math.sqrt(df * df + q * q * dl * dl);
+}
+
+//------------------------------------------------- 画布
+function fit(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const r = cv.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function poly(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); }
+function label(ctx, x, y, text, color, align, size, weight) {
+  ctx.font = (weight ? weight + ' ' : '') + (size || 12) + 'px -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(14,17,22,.88)'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+const COL = { gc: '#5ad19a', rh: '#ff7b7b', wire: 'rgba(150,170,195,.17)', wireBack: 'rgba(150,170,195,.07)',
+              city: 'rgba(214,221,230,.55)', pick: '#ffb454', arctic: 'rgba(107,182,255,.55)', muted: '#9ba7b6' };
+
+//------------------------------------------------- 地球儀
+function proj3(p, yaw, pitch) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  return [p[0] * -sy + p[1] * cy,
+        -(p[0] * (-sp * cy) + p[1] * (-sp * sy) + p[2] * cp),
+          p[0] * (cp * cy) + p[1] * (cp * sy) + p[2] * sp];
+}
+function drawCurve3(ctx, pts3, sc, front, back, lw) {
+  const P = pts3.map(sc);
+  ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  let i = 0;
+  while (i < P.length - 1) {
+    const f = (P[i][2] + P[i + 1][2]) * 0.5 > 0;
+    let j = i;
+    while (j < P.length - 1 && ((P[j][2] + P[j + 1][2]) * 0.5 > 0) === f) j++;
+    ctx.strokeStyle = f ? front : back;
+    ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]);
+    for (let k = i + 1; k <= j; k++) ctx.lineTo(P[k][0], P[k][1]);
+    ctx.stroke(); i = j;
+  }
+}
+function drawGlobe(cv) {
+  const { ctx, w, h } = fit(cv);
+  const R = Math.min(w, h) * 0.43, cx = w * 0.5, cy = h * 0.5;
+  const sc = q => { const p = proj3(q, S.yaw, S.pitch); return [cx + p[0] * R, cy + p[1] * R, p[2]]; };
+
+  const g = ctx.createRadialGradient(cx - R * .3, cy - R * .35, R * .1, cx, cy, R);
+  g.addColorStop(0, 'rgba(64,92,128,.36)'); g.addColorStop(1, 'rgba(26,38,56,.20)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,180,215,.34)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+
+  // 経線・緯線
+  for (let lon = -180; lon < 180; lon += 30) {
+    const c = []; for (let i = 0; i <= 72; i++) c.push(toVec(-90 + 180 * i / 72, lon));
+    drawCurve3(ctx, c, sc, COL.wire, COL.wireBack, 1);
+  }
+  for (let lat = -60; lat <= 60; lat += 30) {
+    const c = []; for (let i = 0; i <= 96; i++) c.push(toVec(lat, -180 + 360 * i / 96));
+    drawCurve3(ctx, c, sc, lat === 0 ? 'rgba(150,170,195,.34)' : COL.wire, COL.wireBack, lat === 0 ? 1.4 : 1);
+  }
+  if (S.arctic) {
+    const c = []; for (let i = 0; i <= 96; i++) c.push(toVec(ARCTIC, -180 + 360 * i / 96));
+    ctx.save(); ctx.setLineDash([4, 4]); drawCurve3(ctx, c, sc, COL.arctic, 'rgba(107,182,255,.16)', 1.4); ctx.restore();
+  }
+
+  const sel = selected();
+  // 全都市の点
+  CITIES.forEach(ct => {
+    if (sel.some(s => s[0] === ct[0])) return;
+    const p = sc(toVec(ct[1], ct[2])); if (p[2] <= 0) return;
+    ctx.fillStyle = COL.city; ctx.beginPath(); ctx.arc(p[0], p[1], 2, 0, TAU); ctx.fill();
+  });
+
+  if (S.mode === 'route') {
+    const A = byName(S.a), B = byName(S.b);
+    if (S.rhumb) drawCurve3(ctx, rhumbPath(A, B, 220).map(q => toVec(q[0], q[1])), sc, COL.rh, 'rgba(255,123,123,.20)', 2.6);
+    drawCurve3(ctx, greatCirclePath(A, B, 220).map(q => toVec(q[0], q[1])), sc, COL.gc, 'rgba(90,209,154,.20)', 3.2);
+  } else {
+    const V = sel.map(ct => toVec(ct[1], ct[2]));
+    // 三角形の塗り（重心からの扇）
+    const cen = [0, 1, 2].map(k => (V[0][k] + V[1][k] + V[2][k]) / 3);
+    const nrm = Math.hypot(cen[0], cen[1], cen[2]); const C0 = cen.map(x => x / nrm);
+    if (sc(C0)[2] > 0) {
+      const ring = [];
+      for (let e = 0; e < 3; e++) for (let i = 0; i < 24; i++) ring.push(slerp(V[e], V[(e + 1) % 3], i / 24));
+      const rp = ring.map(sc);
+      if (rp.every(p => p[2] > -0.05)) { ctx.fillStyle = 'rgba(255,180,84,.16)'; poly(ctx, rp); ctx.closePath(); ctx.fill(); }
+    }
+    for (let e = 0; e < 3; e++) {
+      const c = []; for (let i = 0; i <= 120; i++) c.push(slerp(V[e], V[(e + 1) % 3], i / 120));
+      drawCurve3(ctx, c, sc, COL.gc, 'rgba(90,209,154,.20)', 3.2);
+    }
+  }
+  // 選んだ都市
+  sel.forEach(ct => {
+    const p = sc(toVec(ct[1], ct[2])); if (p[2] <= -0.05) return;
+    ctx.fillStyle = COL.pick; ctx.beginPath(); ctx.arc(p[0], p[1], 4.6, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 1.5; ctx.stroke();
+    label(ctx, p[0], p[1] - 14, ct[0], COL.pick, 'center', 12.5, '600');
+  });
+}
+
+//------------------------------------------------- メルカトル図
+const merY = latDeg => Math.log(Math.tan(PI / 4 + clamp(latDeg * D2R, -LAT_CLIP, LAT_CLIP) / 2));
+function drawMap(cv) {
+  const { ctx, w, h } = fit(cv);
+  const yMax = merY(80), aspect = TAU / (2 * yMax);
+  let mw = w - 24, mh = mw / aspect;
+  if (mh > h - 34) { mh = h - 34; mw = mh * aspect; }
+  const x0 = (w - mw) / 2, y0 = (h - mh) / 2 - 4;
+  const X = lon => x0 + (lon + 180) / 360 * mw;
+  const Y = lat => y0 + (yMax - merY(lat)) / (2 * yMax) * mh;
+
+  ctx.fillStyle = 'rgba(30,44,64,.42)'; ctx.fillRect(x0, y0, mw, mh);
+  ctx.strokeStyle = 'rgba(150,180,215,.34)'; ctx.lineWidth = 1.2; ctx.strokeRect(x0, y0, mw, mh);
+
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, mw, mh); ctx.clip();
+
+  ctx.strokeStyle = COL.wire; ctx.lineWidth = 1;
+  for (let lon = -150; lon < 180; lon += 30) { ctx.beginPath(); ctx.moveTo(X(lon), y0); ctx.lineTo(X(lon), y0 + mh); ctx.stroke(); }
+  [-80, -60, -40, -20, 20, 40, 60, 80].forEach(lat => { ctx.beginPath(); ctx.moveTo(x0, Y(lat)); ctx.lineTo(x0 + mw, Y(lat)); ctx.stroke(); });
+  ctx.strokeStyle = 'rgba(150,170,195,.34)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(x0, Y(0)); ctx.lineTo(x0 + mw, Y(0)); ctx.stroke();
+  label(ctx, x0 + 5, Y(0) - 8, '赤道', COL.muted, 'left', 10);
+  if (S.arctic) {
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = COL.arctic; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(x0, Y(ARCTIC)); ctx.lineTo(x0 + mw, Y(ARCTIC)); ctx.stroke(); ctx.restore();
+    label(ctx, x0 + mw - 5, Y(ARCTIC) - 8, '北極圏 66.6°N', COL.arctic, 'right', 10);
+  }
+
+  // 経度が一周ぶんずれた複製も描いて、日付変更線をまたぐ経路を自然につなぐ
+  const drawPath = (pts, col, lw, dash) => {
+    ctx.save(); if (dash) ctx.setLineDash(dash);
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    [-360, 0, 360].forEach(off => { poly(ctx, pts.map(q => [X(q[1] + off), Y(q[0])])); ctx.stroke(); });
+    ctx.restore();
+  };
+  const sel = selected();
+  if (S.mode === 'route') {
+    const A = byName(S.a), B = byName(S.b);
+    if (S.rhumb) drawPath(rhumbPath(A, B, 200), COL.rh, 2.6);
+    drawPath(greatCirclePath(A, B, 400), COL.gc, 3.2);
+  } else {
+    const V = sel;
+    for (let e = 0; e < 3; e++) drawPath(greatCirclePath(V[e], V[(e + 1) % 3], 400), COL.gc, 3.2);
+  }
+
+  // 都市名は重なりを避けて置く（選んだ都市を先に確保し、残りは衝突したら省く）
+  const placed = [];
+  const hits = r => placed.some(p => !(r.x2 < p.x1 || r.x1 > p.x2 || r.y2 < p.y1 || r.y1 > p.y2));
+  const putCity = ct => {
+    const on = sel.some(s => s[0] === ct[0]);
+    const px = X(ct[2]), py = Y(ct[1]);
+    if (px < x0 - 20 || px > x0 + mw + 20) return;
+    const size = on ? 12.5 : 9.5, ly = py - (on ? 14 : 10);
+    ctx.font = (on ? '600 ' : '') + size + 'px -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif';
+    const tw = ctx.measureText(ct[0]).width;
+    const box = { x1: px - tw / 2 - 2, x2: px + tw / 2 + 2, y1: ly - size / 2 - 2, y2: ly + size / 2 + 2 };
+    ctx.fillStyle = on ? COL.pick : COL.city;
+    ctx.beginPath(); ctx.arc(px, py, on ? 4.4 : 2, 0, TAU); ctx.fill();
+    if (on) { ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (on || !hits(box)) {
+      placed.push(box);
+      label(ctx, px, ly, ct[0], on ? COL.pick : 'rgba(155,167,182,.75)', 'center', size, on ? '600' : '');
+    }
+  };
+  CITIES.filter(ct => sel.some(s => s[0] === ct[0])).forEach(putCity);
+  CITIES.filter(ct => !sel.some(s => s[0] === ct[0])).forEach(putCity);
+  ctx.restore();
+
+  for (let lon = -180; lon <= 180; lon += 60) label(ctx, X(lon), y0 + mh + 11, (lon > 0 ? '東経 ' + lon : lon < 0 ? '西経 ' + (-lon) : '0') + '°', '#7d8794', 'center', 10);
+}
+
+//------------------------------------------------- 読み取り欄
+const selected = () => S.mode === 'route' ? [byName(S.a), byName(S.b)] : [byName(S.a), byName(S.b), byName(S.c)];
+const km = x => Math.round(x).toLocaleString('en-US');
+
+function updateReadout() {
+  const q = document.getElementById('quest'), t = document.getElementById('ro-title'),
+        rows = document.getElementById('ro-rows'), gb = document.getElementById('ro-gb'),
+        lg = document.getElementById('ro-legend');
+
+  if (S.mode === 'route') {
+    const A = byName(S.a), B = byName(S.b);
+    const g = gcDist(A, B), r = rhumbDist(A, B);
+    const path = greatCirclePath(A, B, 720);
+    let hi = -90, lo = 90;
+    path.forEach(p => { hi = Math.max(hi, p[0]); lo = Math.min(lo, p[0]); });
+    const far = Math.abs(hi) >= Math.abs(lo) ? hi : lo;
+
+    q.innerHTML = '<b>問題</b>　' + A[0] + 'から' + B[0] + 'へ、いちばん短い道はどれだろう。地図の上でまっすぐな線は、本当に最短だろうか。';
+    t.textContent = A[0] + ' → ' + B[0];
+    rows.innerHTML =
+      '<div class="r big"><span class="lb">大圏航路（球面の測地線）</span><span class="vv g1">' + km(g) + ' km</span></div>' +
+      (S.rhumb ? '<div class="r big"><span class="lb">地図でまっすぐな線（航程線）</span><span class="vv g2">' + km(r) + ' km</span></div>' +
+        '<hr class="sep"><div class="r"><span class="lb">遠回りになる分</span><span class="vv g2">+' + km(r - g) + ' km（+' + ((r / g - 1) * 100).toFixed(1) + '%）</span></div>' : '') +
+      '<div class="r"><span class="lb">大圏航路が達する最も高い緯度</span><span class="vv g3">' +
+        (far >= 0 ? '北緯 ' : '南緯 ') + Math.abs(far).toFixed(1) + '°</span></div>';
+    gb.innerHTML = hi >= ARCTIC
+      ? '最短経路は<span class="num">北極圏（66.6°N）の中</span>まで上がります。地図では大回りに見えても、球面の上ではこれが「まっすぐ」です。'
+      : '緯線は測地線ではないので、緯線に沿って進むのは最短ではありません。2 地点の緯度が高いほど差が開きます。';
+    lg.innerHTML = '<span><i style="border-color:' + COL.gc + '"></i>大圏航路（最短）</span>' +
+      (S.rhumb ? '<span><i style="border-color:' + COL.rh + '"></i>航程線（地図で直線）</span>' : '');
+  } else {
+    const V = selected(), P = V.map(c => toVec(c[1], c[2]));
+    const s = [centralAngle(P[1], P[2]), centralAngle(P[2], P[0]), centralAngle(P[0], P[1])]; // s[i] は頂点 i の対辺
+    const ang = i => {
+      const o = s[i], p = s[(i + 1) % 3], r = s[(i + 2) % 3];
+      return Math.acos(clamp((Math.cos(o) - Math.cos(p) * Math.cos(r)) / (Math.sin(p) * Math.sin(r)), -1, 1));
+    };
+    const A0 = ang(0), A1 = ang(1), A2 = ang(2), sum = A0 + A1 + A2, exc = sum - PI;
+    const area = R_EARTH * R_EARTH * exc, whole = 4 * PI * R_EARTH * R_EARTH;
+
+    q.innerHTML = '<b>問題</b>　' + V.map(c => c[0]).join('・') + ' を最短経路で結んだ三角形。内角の和は 180° になるだろうか。';
+    t.textContent = V.map(c => c[0]).join(' – ') + ' の球面三角形';
+    rows.innerHTML =
+      V.map((c, i) => '<div class="r"><span class="lb">' + c[0] + ' の内角</span><span class="vv">' + ([A0, A1, A2][i] * R2D).toFixed(2) + '°</span></div>').join('') +
+      '<hr class="sep">' +
+      '<div class="r big"><span class="lb">内角の和</span><span class="vv g3">' + (sum * R2D).toFixed(2) + '°</span></div>' +
+      '<div class="r"><span class="lb">180° を超えた分</span><span class="vv g3">+' + (exc * R2D).toFixed(2) + '°</span></div>' +
+      '<div class="r big"><span class="lb">三角形の面積</span><span class="vv g1">' + km(area) + ' km²</span></div>' +
+      '<div class="r"><span class="lb">地球全表面に占める割合</span><span class="vv">' + (area / whole * 100).toFixed(2) + '%</span></div>';
+    gb.innerHTML = '<b>系 2 の検算</b>　α+β+γ = π + (曲面積)/r²<br>' +
+      '超過 = <span class="num">' + exc.toFixed(6) + '</span> rad ，' +
+      '面積/r² = ' + km(area) + ' / ' + km(R_EARTH * R_EARTH) + ' = <span class="num">' + (area / (R_EARTH * R_EARTH)).toFixed(6) + '</span> rad';
+    lg.innerHTML = '<span><i style="border-color:' + COL.gc + '"></i>大圏航路（三角形の辺）</span>';
+  }
+}
+
+//------------------------------------------------- 視点合わせ
+function faceRoute() {
+  const V = selected().map(c => toVec(c[1], c[2]));
+  const m = [0, 1, 2].map(k => V.reduce((s, v) => s + v[k], 0) / V.length);
+  const n = Math.hypot(m[0], m[1], m[2]);
+  if (n < 1e-6) return;
+  const c = m.map(x => x / n), ll = toLL(c);
+  // 真上から見下ろすと球に見えなくなるので、緯度より少し浅い角度に留める
+  S.yaw = ll[1] * D2R; S.pitch = clamp(ll[0] * D2R * 0.82, -0.95, 0.95); S.dirty = true;
+}
+
+//------------------------------------------------- ループと UI
+function frame() {
+  if (S.dirty) { S.dirty = false; drawGlobe(document.getElementById('cv-globe')); drawMap(document.getElementById('cv-map')); updateReadout(); }
+  requestAnimationFrame(frame);
+}
+['sel-a', 'sel-b', 'sel-c'].forEach(id => {
+  const el = document.getElementById(id);
+  CITIES.forEach(c => { const o = document.createElement('option'); o.value = c[0]; o.textContent = c[0]; el.appendChild(o); });
+});
+function syncSelects() {
+  document.getElementById('sel-a').value = S.a;
+  document.getElementById('sel-b').value = S.b;
+  document.getElementById('sel-c').value = S.c;
+}
+document.getElementById('sel-a').addEventListener('change', e => { S.a = e.target.value; faceRoute(); S.dirty = true; });
+document.getElementById('sel-b').addEventListener('change', e => { S.b = e.target.value; faceRoute(); S.dirty = true; });
+document.getElementById('sel-c').addEventListener('change', e => { S.c = e.target.value; faceRoute(); S.dirty = true; });
+function setMode(m) {
+  S.mode = m;
+  document.getElementById('mode-route').classList.toggle('active', m === 'route');
+  document.getElementById('mode-tri').classList.toggle('active', m === 'tri');
+  document.getElementById('row-c').style.display = m === 'tri' ? 'flex' : 'none';
+  document.getElementById('row-a').querySelector('span').textContent = m === 'tri' ? '1 点目' : '出発地';
+  document.getElementById('row-b').querySelector('span').textContent = m === 'tri' ? '2 点目' : '目的地';
+  faceRoute(); S.dirty = true;
+}
+document.getElementById('mode-route').addEventListener('click', () => setMode('route'));
+document.getElementById('mode-tri').addEventListener('click', () => setMode('tri'));
+document.getElementById('opt-rhumb').addEventListener('change', e => { S.rhumb = e.target.checked; S.dirty = true; });
+document.getElementById('opt-arctic').addEventListener('change', e => { S.arctic = e.target.checked; S.dirty = true; });
+document.getElementById('btn-face').addEventListener('click', faceRoute);
+document.querySelectorAll('button[data-a]').forEach(b => b.addEventListener('click', () => {
+  S.a = b.dataset.a; S.b = b.dataset.b; setMode('route'); syncSelects(); faceRoute(); S.dirty = true;
+}));
+(function () {
+  const cv = document.getElementById('cv-globe');
+  let drag = false, px = 0, py = 0;
+  cv.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    S.yaw -= (e.clientX - px) * 0.008;
+    S.pitch = clamp(S.pitch + (e.clientY - py) * 0.008, -1.45, 1.45);
+    px = e.clientX; py = e.clientY; S.dirty = true;
+  });
+  const end = e => { drag = false; try { cv.releasePointerCapture(e.pointerId); } catch (_) {} };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+})();
+window.addEventListener('resize', () => { S.dirty = true; });
+syncSelects(); faceRoute();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

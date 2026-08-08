@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>測地線の広がりとヤコビ場 — 微分幾何デモ</title>
+<style>
+  :root {
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --border:#2a323d;
+    --text:#d6dde6; --muted:#9ba7b6; --accent:#4ea1ff; --accent2:#ffb454;
+    --good:#5ad19a; --bad:#ff7b7b;
+    --c-e:#9ba7b6; --c-s:#ff9f45; --c-h:#6bb6ff;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; min-height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif; }
+  #app { display:flex; flex-direction:column; min-height:100vh; padding:12px 14px 18px; gap:10px; }
+
+  header { flex:0 0 auto; }
+  h1 { font-size:17px; margin:0 0 3px; }
+  .sub { color:var(--muted); font-size:11.5px; margin:0; line-height:1.5; }
+  .nav { font-size:11px; margin:5px 0 0; color:var(--muted); }
+  .nav a { color:var(--accent); text-decoration:none; }
+  .nav a:hover { text-decoration:underline; }
+  .quest { background:linear-gradient(90deg,rgba(78,161,255,.14),rgba(78,161,255,.03));
+    border:1px solid #2f4a6b; border-left:4px solid var(--accent); border-radius:8px;
+    padding:7px 12px; margin-top:7px; font-size:13.5px; line-height:1.5; }
+  .quest b { color:var(--accent); }
+
+  #panels { flex:1 1 auto; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; min-height:340px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px;
+    display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+  .card > h2 { font-size:12.5px; margin:0; padding:8px 11px 7px; font-weight:600;
+    border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .card > h2 .k { font-size:11px; font-weight:500; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .card.e > h2 { color:var(--c-e); }
+  .card.s > h2 { color:var(--c-s); }
+  .card.h > h2 { color:var(--c-h); }
+  .cv-wrap { flex:1 1 auto; position:relative; min-height:300px; }
+  canvas.scene { display:block; width:100%; height:100%;
+    background:radial-gradient(circle at 50% 45%,#131a24 0%,#0e1116 74%); touch-action:none; }
+  .card.s canvas.scene { cursor:grab; }
+  .card.s canvas.scene:active { cursor:grabbing; }
+  canvas:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid #ffd166; outline-offset:2px; }
+  .readout { flex:0 0 auto; border-top:1px solid var(--border); padding:7px 11px 9px;
+    font-size:12px; font-variant-numeric:tabular-nums; }
+  .readout .row1 { display:flex; justify-content:space-between; align-items:baseline; }
+  .readout .row1 span:first-child { color:var(--muted); font-size:11px; }
+  .readout .val { font-size:16px; font-weight:600; }
+  .card.e .val { color:var(--c-e); } .card.s .val { color:var(--c-s); } .card.h .val { color:var(--c-h); }
+  .verdict { margin-top:3px; font-size:11.5px; font-weight:600; }
+  .verdict.par { color:var(--muted); } .verdict.conv { color:var(--accent2); }
+  .verdict.hit { color:var(--bad); } .verdict.div { color:var(--good); }
+
+  #lower { flex:0 0 auto; display:grid; grid-template-columns:1fr 340px; gap:10px; }
+  @media (max-width:1080px){ #lower { grid-template-columns:1fr; } }
+  #graphcard { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:8px 11px 10px; }
+  #graphcard h2 { font-size:12px; margin:0 0 4px; color:var(--accent); font-weight:600; }
+  #cv-g { display:block; width:100%; height:170px; }
+  #side { display:flex; flex-direction:column; gap:10px; }
+  .group { background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:11px 12px; }
+  .group h2 { font-size:12px; margin:0 0 9px; color:var(--accent); font-weight:600; }
+  label.row { display:flex; align-items:center; justify-content:space-between; gap:9px; margin:9px 0; font-size:12px; }
+  label.row span.lab { color:var(--muted); flex:0 0 auto; }
+  label.row span.val { color:var(--text); font-variant-numeric:tabular-nums; min-width:66px; text-align:right; }
+  input[type=range] { flex:1; accent-color:var(--accent); min-width:0; }
+  button { background:#233040; color:var(--text); border:1px solid var(--border); border-radius:8px;
+    padding:7px 10px; font-size:12px; cursor:pointer; font-family:inherit; transition:background .12s,border-color .12s; }
+  button:hover { background:#2c3c50; border-color:#3a4a5e; }
+  button.active { background:var(--accent2); color:#2a1c05; border-color:var(--accent2); font-weight:600; }
+  .btn-row { display:flex; gap:6px; flex-wrap:wrap; }
+  .btn-row button { flex:1; }
+  .check { display:flex; align-items:center; gap:8px; margin:7px 0; cursor:pointer; font-size:12px; }
+  .check input { accent-color:var(--accent); width:15px; height:15px; }
+  .hint { color:var(--muted); font-size:11px; line-height:1.6; margin-top:7px; }
+  table.jac { width:100%; border-collapse:collapse; font-size:11.5px; margin-top:2px; }
+  table.jac th, table.jac td { border:1px solid var(--border); padding:4px 6px; text-align:center; }
+  table.jac th { color:var(--muted); font-weight:600; background:#0e1116; }
+  table.jac td:first-child { color:var(--accent2); white-space:nowrap; }
+  code { background:#0e1116; padding:1px 5px; border-radius:4px; color:var(--accent2); font-size:11px; }
+  hr.sep { border:none; border-top:1px solid var(--border); margin:9px 0; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:5px; }
+  .legend i { display:inline-block; width:16px; height:0; border-top:2px solid; vertical-align:middle; margin-right:4px; }
+
+  @media (max-width:1080px){
+    #panels { grid-template-columns:1fr; min-height:0; }
+    .cv-wrap { flex:0 0 auto; height:320px; min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+<header>
+  <h1>測地線の広がりとヤコビ場</h1>
+  <p class="sub">最短線 l<sub>0</sub> に直交して出発した測地線たちが，進むにつれて近づくのか・離れるのか。曲率がその答えを決めます。</p>
+  <p class="nav">▸ <a href="https://nagajin.github.io/differential-geometry-demos/">デモ一覧</a> &nbsp;/&nbsp;
+    <a href="gauss-bonnet.html">測地線と Gauss–Bonnet</a> &nbsp;/&nbsp;
+    <a href="curvature-visualizer.html">曲率ビジュアライザ</a></p>
+  <div class="quest"><b>問題</b>　曲面 M 上のある最短線 l<sub>0</sub> に直交する 2 つの最短線 l<sub>1</sub>, l<sub>2</sub> は交わるか？</div>
+</header>
+
+<div id="panels">
+  <section class="card e">
+    <h2><span>平面 &#8477;<sup>2</sup></span><span class="k">K = 0</span></h2>
+    <div class="cv-wrap"><canvas id="cv-e" class="scene" role="img"
+      aria-label="平面上で、基準となる最短線に直交して出発した測地線が平行なまま伸びていく図"></canvas></div>
+    <div class="readout">
+      <div class="row1"><span>l<sub>1</sub>, l<sub>2</sub> の間の距離</span><span class="val" id="v-e">—</span></div>
+      <div class="verdict par" id="w-e">ずっと平行 — 交わらない</div>
+    </div>
+  </section>
+
+  <section class="card s">
+    <h2><span>球面 S<sup>2</sup>(r)</span><span class="k">K = 1/r<sup>2</sup> &gt; 0</span></h2>
+    <div class="cv-wrap"><canvas id="cv-s" class="scene" tabindex="0" role="application"
+      aria-label="球面の3次元表示。赤道に直交する経線が北極で交わる様子。ドラッグで回転できます。"></canvas></div>
+    <div class="readout">
+      <div class="row1"><span>l<sub>1</sub>, l<sub>2</sub> の間の距離</span><span class="val" id="v-s">—</span></div>
+      <div class="verdict conv" id="w-s">近づいていく</div>
+    </div>
+  </section>
+
+  <section class="card h">
+    <h2><span>双曲平面 H<sup>2</sup>(r)</span><span class="k">K = &minus;1/r<sup>2</sup> &lt; 0</span></h2>
+    <div class="cv-wrap"><canvas id="cv-h" class="scene" role="img"
+      aria-label="ポアンカレ円板で表した双曲平面。直径に直交する測地線が扇状に離れていく図"></canvas></div>
+    <div class="readout">
+      <div class="row1"><span>l<sub>1</sub>, l<sub>2</sub> の間の距離</span><span class="val" id="v-h">—</span></div>
+      <div class="verdict div" id="w-h">どんどん離れていく</div>
+    </div>
+  </section>
+</div>
+
+<div id="lower">
+  <div id="graphcard">
+    <h2>間隔のグラフ　Y(s)：l<sub>0</sub> から距離 s だけ進んだところでの l<sub>1</sub>, l<sub>2</sub> の隔たり</h2>
+    <canvas id="cv-g" role="img" aria-label="進んだ距離に対する2測地線の間隔のグラフ。平面は一定、球面は減少して0になり、双曲平面は増加します。"></canvas>
+    <div class="legend">
+      <span><i style="border-color:var(--c-e)"></i>&#8477;<sup>2</sup></span>
+      <span><i style="border-color:var(--c-s)"></i>S<sup>2</sup>(r)</span>
+      <span><i style="border-color:var(--c-h)"></i>H<sup>2</sup>(r)</span>
+      <span><i style="border-color:var(--muted);border-top-style:dashed"></i>破線＝ヤコビ場 Y(s) の予測</span>
+    </div>
+  </div>
+
+  <div id="side">
+    <div class="group">
+      <h2>操作</h2>
+      <div class="btn-row">
+        <button id="btn-play">▶ 走らせる</button>
+        <button id="btn-reset">最初から</button>
+      </div>
+      <label class="row"><span class="lab">進んだ距離 s</span>
+        <input id="sl-s" type="range" min="0" max="2.6" step="0.005" value="1.15">
+        <span class="val" id="sl-s-v">1.15 r</span></label>
+      <label class="row"><span class="lab">出発時の間隔 d</span>
+        <input id="sl-d" type="range" min="0.12" max="1.20" step="0.01" value="0.62">
+        <span class="val" id="sl-d-v">0.62 r</span></label>
+      <label class="check"><input type="checkbox" id="opt-jac" checked> ヤコビ場の予測を重ねる</label>
+      <label class="check"><input type="checkbox" id="opt-fan" checked> 間の測地線もまとめて描く</label>
+      <label class="check"><input type="checkbox" id="opt-ghost" checked> この先の行き先を点線で示す</label>
+      <div class="hint">長さはすべて <b>r 単位</b>（曲率半径を 1 とする単位）で測っています。r を変えても図は相似になるので，この 1 枚で S<sup>2</sup>(r), H<sup>2</sup>(r) のすべての r を表しています。球面パネルはドラッグで回転できます。</div>
+    </div>
+
+    <div class="group">
+      <h2>ヤコビ方程式　Y&Prime; + R(Y) = 0</h2>
+      <table class="jac">
+        <tr><th>M</th><th>方程式</th><th>Y(0)=d, Y&prime;(0)=0 の解</th></tr>
+        <tr><td>&#8477;<sup>2</sup></td><td>Y&Prime; = 0</td><td>Y = d</td></tr>
+        <tr><td>S<sup>2</sup>(r)</td><td>Y&Prime; + Y/r<sup>2</sup> = 0</td><td>Y = d cos(s/r)</td></tr>
+        <tr><td>H<sup>2</sup>(r)</td><td>Y&Prime; &minus; Y/r<sup>2</sup> = 0</td><td>Y = d cosh(s/r)</td></tr>
+      </table>
+      <div class="hint">l<sub>1</sub> と l<sub>2</sub> が交わる &hArr; <code>Y(s&#8320;) = 0</code> となる s&#8320; が存在する。球面では s&#8320; = &pi;r/2（北極）で必ず交わり，平面と双曲平面では決して 0 にならない。これがヤコビ方程式を解くだけで分かってしまう，というのがこの話の要点です。</div>
+    </div>
+
+    <details class="group">
+      <summary style="font-size:12px;color:var(--accent);font-weight:600;cursor:pointer">実線と破線のずれについて</summary>
+      <div class="hint">
+        実線は l<sub>1</sub>, l<sub>2</sub> の<b>本当の距離</b>で，
+        球面 <code>cos(D/r)=cos²(s/r)cos(d/r)+sin²(s/r)</code>，
+        双曲面 <code>cosh(D/r)=cosh²(s/r)cosh(d/r)&minus;sinh²(s/r)</code> から厳密に計算しています。
+        破線のヤコビ場は <b>d が微小なときの近似</b>なので，d を小さくすると 2 本は重なります。
+        球面では s = &pi;r/2 でどちらもちょうど 0 になります。
+      </div>
+    </details>
+  </div>
+</div>
+
+</div>
+
+<script>
+"use strict";
+//====================================================================
+//  測地線の広がりとヤコビ場 — 単一HTML・依存ゼロ・Canvas 2D
+//
+//  基準測地線 l0 に沿った Fermi 座標 (a, s) で 3 つの空間を統一する。
+//    a : l0 に沿った弧長 /  s : l0 から直交方向に進んだ距離
+//  長さの単位は曲率半径 r（= 1 と正規化）。
+//
+//   平面   X(a,s) = (a, s)
+//   球面   X(a,s) = (cos a cos s, sin a cos s, sin s)      … l0 = 赤道, 垂線 = 経線
+//   双曲面 X(a,s) = (sinh a cosh s, sinh s, cosh a cosh s) … 双曲面モデル(⟨,⟩ は Minkowski)
+//                    → ポアンカレ円板へ (X,Y)/(1+Z)
+//
+//  l1 = a を -d/2, l2 = a を +d/2 とする 2 本の垂線。s における厳密な距離 D は
+//   平面   D = d
+//   球面   cos D = cos²s · cos d + sin²s
+//   双曲面 cosh D = cosh²s · cosh d − sinh²s
+//  d → 0 の 1 次近似がヤコビ場 Y = d, d cos s, d cosh s。
+//====================================================================
+
+const TAU = Math.PI * 2, PI = Math.PI;
+const clamp = (x, lo, hi) => x < lo ? lo : (x > hi ? hi : x);
+
+//------------------------------------------------- 状態
+const S = {
+  s: 1.15, d: 0.62, sMax: 2.6,
+  playing: false, showJac: true, showFan: true, showGhost: true,
+  yaw: 0.0, pitch: 0.40,
+  dirty: true
+};
+const FAN_N = 7;              // l1, l2 を含めて描く測地線の本数
+const RA = 0.13;              // 直角記号の大きさ（内在的な長さ）
+
+//------------------------------------------------- 厳密な距離とヤコビ場
+const distE = (d, s) => d;
+function distS(d, s) {
+  const cs = Math.cos(s), sn = Math.sin(s);
+  return Math.acos(clamp(cs * cs * Math.cos(d) + sn * sn, -1, 1));
+}
+function distH(d, s) {
+  const ch = Math.cosh(s), sh = Math.sinh(s);
+  return Math.acosh(Math.max(1, ch * ch * Math.cosh(d) - sh * sh));
+}
+const jacE = (d, s) => d;
+const jacS = (d, s) => d * Math.cos(s);      // s = π/2 で 0 を横切る（共役点）
+const jacH = (d, s) => d * Math.cosh(s);
+
+//------------------------------------------------- 各モデルの点
+function ptE(a, s) { return [a, s]; }
+function ptS(a, s) {
+  const cs = Math.cos(s);
+  return [Math.cos(a) * cs, Math.sin(a) * cs, Math.sin(s)];
+}
+function ptH(a, s) {
+  const cs = Math.cosh(s);
+  return [Math.sinh(a) * cs, Math.sinh(s), Math.cosh(a) * cs];
+}
+function toDisk(P) { const k = 1 / (1 + P[2]); return [P[0] * k, P[1] * k]; }
+
+// 球面の測地線補間（slerp）
+function slerp(P, Q, t) {
+  let c = clamp(P[0] * Q[0] + P[1] * Q[1] + P[2] * Q[2], -1, 1);
+  const w = Math.acos(c);
+  if (w < 1e-9) return P.slice();
+  const s1 = Math.sin((1 - t) * w) / Math.sin(w), s2 = Math.sin(t * w) / Math.sin(w);
+  return [P[0] * s1 + Q[0] * s2, P[1] * s1 + Q[1] * s2, P[2] * s1 + Q[2] * s2];
+}
+// 双曲面の測地線補間（Minkowski 内積 ⟨P,Q⟩ = xx + yy − zz）
+const mink = (P, Q) => P[0] * Q[0] + P[1] * Q[1] - P[2] * Q[2];
+function hlerp(P, Q, t) {
+  const D = Math.acosh(Math.max(1, -mink(P, Q)));
+  if (D < 1e-9) return P.slice();
+  const sh = Math.sinh(D);
+  const V = [(Q[0] - P[0] * Math.cosh(D)) / sh, (Q[1] - P[1] * Math.cosh(D)) / sh, (Q[2] - P[2] * Math.cosh(D)) / sh];
+  const c = Math.cosh(t * D), s = Math.sinh(t * D);
+  return [P[0] * c + V[0] * s, P[1] * c + V[1] * s, P[2] * c + V[2] * s];
+}
+
+//------------------------------------------------- 画布の準備
+function fit(cv, cssH) {
+  const dpr = window.devicePixelRatio || 1;
+  const r = cv.getBoundingClientRect();
+  const w = Math.max(1, Math.round(r.width));
+  const h = Math.max(1, Math.round(cssH != null ? cssH : r.height));
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+function poly(ctx, pts) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+}
+function label(ctx, x, y, text, color, align, size) {
+  ctx.font = (size || 12) + 'px -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",sans-serif';
+  ctx.textAlign = align || 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(14,17,22,.86)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+const COL = {
+  l0: '#ffb454', l1: '#4ea1ff', l2: '#5ad19a', fan: 'rgba(120,170,230,.30)',
+  conn: '#ff7b7b', wire: 'rgba(150,170,195,.16)', wireBack: 'rgba(150,170,195,.07)',
+  muted: '#9ba7b6'
+};
+
+//------------------------------------------------- 平面パネル
+function drawPlane(cv) {
+  const { ctx, w, h } = fit(cv);
+  const baseY = h * 0.90, cx = w * 0.5;
+  const P = Math.min((h * 0.82) / S.sMax, w * 0.42 / Math.max(S.d, 0.6));
+  const X = a => cx + a * P, Y = s => baseY - s * P;
+  const s = S.s, d = S.d;
+  const pt = (a, u) => [X(a), Y(u)];
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+
+  // 目盛グリッド
+  ctx.strokeStyle = COL.wire; ctx.lineWidth = 1;
+  for (let k = -6; k <= 6; k++) { ctx.beginPath(); ctx.moveTo(X(k * 0.5), 0); ctx.lineTo(X(k * 0.5), h); ctx.stroke(); }
+  for (let k = 0; k <= 6; k++) { ctx.beginPath(); ctx.moveTo(0, Y(k * 0.5)); ctx.lineTo(w, Y(k * 0.5)); ctx.stroke(); }
+
+  // この先の行き先
+  if (S.showGhost && s < S.sMax - 0.01) {
+    ghost(ctx, [pt(-d / 2, s), pt(-d / 2, S.sMax)], COL.l1);
+    ghost(ctx, [pt(d / 2, s), pt(d / 2, S.sMax)], COL.l2);
+  }
+  // 間の測地線
+  if (S.showFan) {
+    ctx.strokeStyle = COL.fan; ctx.lineWidth = 1.6;
+    for (let i = 1; i < FAN_N - 1; i++) {
+      const a = -d / 2 + d * i / (FAN_N - 1);
+      ctx.beginPath(); ctx.moveTo(X(a), Y(0)); ctx.lineTo(X(a), Y(s)); ctx.stroke();
+    }
+  }
+  // l0
+  ctx.strokeStyle = COL.l0; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.stroke();
+  label(ctx, 14, Y(0) - 13, 'l₀', COL.l0, 'left', 13);
+
+  // l1, l2
+  [[-d / 2, COL.l1, 'l₁'], [d / 2, COL.l2, 'l₂']].forEach(([a, col, nm]) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(X(a), Y(0)); ctx.lineTo(X(a), Y(s)); ctx.stroke();
+    // 直角記号
+    const e = RA * (a < 0 ? -1 : 1);
+    ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+    poly(ctx, [[X(a + e), Y(0)], [X(a + e), Y(RA)], [X(a), Y(RA)]]); ctx.stroke();
+    if (s > 0.05) label(ctx, X(a) + (a < 0 ? -12 : 12), Y(s) - 2, nm, col, a < 0 ? 'right' : 'left', 12);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(a), Y(0), 3.2, 0, TAU); ctx.fill();
+  });
+
+  // 先端をつなぐ最短線
+  drawConnector(ctx, [pt(-d / 2, s), pt(d / 2, s)], distE(d, s), s);
+  ctx.restore();
+}
+// 到達点から先の「行き先」を薄い点線で
+function ghost(ctx, pts, col) {
+  ctx.save();
+  ctx.setLineDash([2, 5]); ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.globalAlpha = .40;
+  poly(ctx, pts); ctx.stroke();
+  ctx.restore();
+}
+
+//------------------------------------------------- 球面パネル（3D）
+function proj3(p, yaw, pitch) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const rt = [-sy, cy, 0];
+  const up = [-sp * cy, -sp * sy, cp];
+  const f = [cp * cy, cp * sy, sp];
+  return [p[0] * rt[0] + p[1] * rt[1] + p[2] * rt[2],
+         -(p[0] * up[0] + p[1] * up[1] + p[2] * up[2]),
+          p[0] * f[0] + p[1] * f[1] + p[2] * f[2]];
+}
+function drawSphere(cv) {
+  const { ctx, w, h } = fit(cv);
+  const R = Math.min(w, h) * 0.40, cx = w * 0.5, cy = h * 0.5;
+  const s = S.s, d = S.d;
+  const sc = q => { const p = proj3(q, S.yaw, S.pitch); return [cx + p[0] * R, cy + p[1] * R, p[2]]; };
+
+  // 球体
+  const g = ctx.createRadialGradient(cx - R * .3, cy - R * .35, R * .1, cx, cy, R);
+  g.addColorStop(0, 'rgba(70,95,130,.34)'); g.addColorStop(1, 'rgba(30,42,60,.20)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,180,215,.34)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+
+  // 経緯線
+  const wire = [];
+  for (let k = 0; k < 6; k++) { const a = k * PI / 6; const c = []; for (let i = 0; i <= 72; i++) { const t = -PI / 2 + PI * i / 72; c.push(ptS(a, t)); } wire.push(c); }
+  for (let k = -2; k <= 2; k++) { const t = k * PI / 6; const c = []; for (let i = 0; i <= 96; i++) c.push(ptS(TAU * i / 96, t)); wire.push(c); }
+  wire.forEach(c => drawCurve3(ctx, c, sc, COL.wire, COL.wireBack, 1));
+
+  // 間の測地線
+  if (S.showFan) {
+    for (let i = 1; i < FAN_N - 1; i++) {
+      const a = -d / 2 + d * i / (FAN_N - 1);
+      drawCurve3(ctx, sample(a, s, ptS), sc, COL.fan, 'rgba(120,170,230,.09)', 1.6);
+    }
+  }
+  // l0（赤道全体）
+  const eq = []; for (let i = 0; i <= 128; i++) eq.push(ptS(TAU * i / 128, 0));
+  drawCurve3(ctx, eq, sc, COL.l0, 'rgba(255,180,84,.22)', 3);
+  const e0 = sc(ptS(0.95, 0)); if (e0[2] > 0) label(ctx, e0[0], e0[1] + 14, 'l₀', COL.l0, 'center', 13);
+
+  // この先の行き先（北極まで）
+  if (S.showGhost && s < PI / 2 - 0.01) {
+    [[-d / 2, COL.l1], [d / 2, COL.l2]].forEach(([a, col]) => {
+      const seg = []; const n = 40;
+      for (let i = 0; i <= n; i++) { const q = sc(ptS(a, s + (PI / 2 - s) * i / n)); seg.push([q[0], q[1]]); }
+      ghost(ctx, seg, col);
+    });
+  }
+  // l1, l2
+  [[-d / 2, COL.l1, 'rgba(78,161,255,.22)', 'l₁'], [d / 2, COL.l2, 'rgba(90,209,154,.22)', 'l₂']].forEach(([a, col, back, nm]) => {
+    drawCurve3(ctx, sample(a, s, ptS), sc, col, back, 2.8);
+    const e = RA * (a < 0 ? -1 : 1);
+    drawCurve3(ctx, [ptS(a + e, 0), ptS(a + e, RA), ptS(a, RA)], sc, col, back, 1.4);
+    const f = sc(ptS(a, 0));
+    if (f[2] > 0) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(f[0], f[1], 3.2, 0, TAU); ctx.fill(); }
+    if (s > 0.06) { const q = sc(ptS(a, s)); if (q[2] > -0.2) label(ctx, q[0] + (a < 0 ? -13 : 13), q[1], nm, col, a < 0 ? 'right' : 'left', 12); }
+  });
+
+  // 北極（＝共役点）
+  const np = sc([0, 0, 1]);
+  if (s < PI / 2 - 0.04) {                       // まだ届いていない
+    ctx.strokeStyle = 'rgba(255,123,123,.55)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(np[0], np[1], 5, 0, TAU); ctx.stroke();
+    label(ctx, np[0], np[1] - 15, 'ここで交わる', 'rgba(255,123,123,.75)', 'center', 11);
+  } else if (s <= PI / 2 + 0.04) {               // ちょうど交わった瞬間
+    ctx.fillStyle = '#ff7b7b'; ctx.beginPath(); ctx.arc(np[0], np[1], 5, 0, TAU); ctx.fill();
+    label(ctx, np[0], np[1] - 22, '交わった！（北極）', '#ff7b7b', 'center', 12.5);
+  } else {                                       // 通り過ぎた（説明は下の読み取り欄に任せる）
+    ctx.fillStyle = 'rgba(255,123,123,.55)'; ctx.beginPath(); ctx.arc(np[0], np[1], 3.4, 0, TAU); ctx.fill();
+  }
+
+  // 先端をつなぐ最短線
+  const A = ptS(-d / 2, s), B = ptS(d / 2, s);
+  const seg = []; for (let i = 0; i <= 32; i++) { const q = sc(slerp(A, B, i / 32)); seg.push([q[0], q[1]]); }
+  drawConnector(ctx, seg, distS(d, s), s);
+}
+function sample(a, s, fn) {
+  const n = Math.max(2, Math.ceil(s * 40) + 2), out = [];
+  for (let i = 0; i <= n; i++) out.push(fn(a, s * i / n));
+  return out;
+}
+function drawCurve3(ctx, curve, sc, front, back, lw) {
+  const P = curve.map(sc);
+  ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  let i = 0;
+  while (i < P.length - 1) {
+    const isFront = (P[i][2] + P[i + 1][2]) * 0.5 > 0;
+    let j = i;
+    while (j < P.length - 1 && ((P[j][2] + P[j + 1][2]) * 0.5 > 0) === isFront) j++;
+    ctx.strokeStyle = isFront ? front : back;
+    ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]);
+    for (let k = i + 1; k <= j; k++) ctx.lineTo(P[k][0], P[k][1]);
+    ctx.stroke();
+    i = j;
+  }
+}
+
+//------------------------------------------------- 双曲面パネル（ポアンカレ円板）
+function drawHyp(cv) {
+  const { ctx, w, h } = fit(cv);
+  const R = Math.min(w * 0.455, h * 0.60), cx = w * 0.5, cy = h * 0.70;
+  const s = S.s, d = S.d;
+  const sc = q => { const z = toDisk(q); return [cx + z[0] * R, cy - z[1] * R]; };
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+
+  // 円板
+  const g = ctx.createRadialGradient(cx, cy, R * .05, cx, cy, R);
+  g.addColorStop(0, 'rgba(60,85,120,.26)'); g.addColorStop(1, 'rgba(26,36,52,.10)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,180,215,.34)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
+
+  // 補助：l0 に平行な等距離線
+  ctx.strokeStyle = COL.wire; ctx.lineWidth = 1;
+  [0.5, 1.0, 1.5, 2.0, 2.5].forEach(t => {
+    const c = []; for (let i = 0; i <= 120; i++) { const a = -3.2 + 6.4 * i / 120; c.push(sc(ptH(a, t))); }
+    poly(ctx, c); ctx.stroke();
+  });
+
+  // この先の行き先
+  if (S.showGhost && s < S.sMax - 0.01) {
+    [[-d / 2, COL.l1], [d / 2, COL.l2]].forEach(([a, col]) => {
+      const seg = []; const n = 40;
+      for (let i = 0; i <= n; i++) seg.push(sc(ptH(a, s + (S.sMax - s) * i / n)));
+      ghost(ctx, seg, col);
+    });
+  }
+  if (S.showFan) {
+    ctx.strokeStyle = COL.fan; ctx.lineWidth = 1.6;
+    for (let i = 1; i < FAN_N - 1; i++) {
+      const a = -d / 2 + d * i / (FAN_N - 1);
+      poly(ctx, sample(a, s, ptH).map(sc)); ctx.stroke();
+    }
+  }
+  // l0（直径）
+  ctx.strokeStyle = COL.l0; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
+  label(ctx, cx - R + 14, cy + 14, 'l₀', COL.l0, 'left', 13);
+
+  [[-d / 2, COL.l1, 'l₁'], [d / 2, COL.l2, 'l₂']].forEach(([a, col, nm]) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 2.8;
+    poly(ctx, sample(a, s, ptH).map(sc)); ctx.stroke();
+    const e = RA * (a < 0 ? -1 : 1);
+    ctx.lineWidth = 1.4;
+    poly(ctx, [ptH(a + e, 0), ptH(a + e, RA), ptH(a, RA)].map(sc)); ctx.stroke();
+    const f = sc(ptH(a, 0));
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(f[0], f[1], 3.2, 0, TAU); ctx.fill();
+    if (s > 0.06) { const q = sc(ptH(a, s)); label(ctx, q[0] + (a < 0 ? -13 : 13), q[1], nm, col, a < 0 ? 'right' : 'left', 12); }
+  });
+
+  const A = ptH(-d / 2, s), B = ptH(d / 2, s);
+  const seg = []; for (let i = 0; i <= 32; i++) seg.push(sc(hlerp(A, B, i / 32)));
+  drawConnector(ctx, seg, distH(d, s), s);
+
+  label(ctx, cx, h - 11, 'ポアンカレ円板（角度は正しく，縁に近いほど実際は遠い）', COL.muted, 'center', 10.5);
+  ctx.restore();
+}
+
+//------------------------------------------------- 先端をつなぐ最短線 ＋ 距離ラベル
+function drawConnector(ctx, seg, D, s) {
+  if (s <= 0.02 || D < 0.02) return;   // 交わった瞬間は北極のラベルに譲る
+  ctx.save();
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = COL.conn; ctx.lineWidth = 1.8;
+  poly(ctx, seg); ctx.stroke();
+  ctx.setLineDash([]);
+  const m = seg[Math.floor(seg.length / 2)];
+  label(ctx, m[0], m[1] - 13, D.toFixed(3), COL.conn, 'center', 12);
+  ctx.restore();
+}
+
+//------------------------------------------------- グラフ
+function drawGraph(cv) {
+  const { ctx, w, h } = fit(cv, 170);
+  const L = 44, Rm = 12, T = 12, B = 36;
+  const gw = w - L - Rm, gh = h - T - B;
+  const d = S.d, sMax = S.sMax;
+
+  const curves = [
+    { f: s => distE(d, s), c: 'var', col: '#9ba7b6', dash: false },
+    { f: s => distS(d, s), col: '#ff9f45', dash: false },
+    { f: s => distH(d, s), col: '#6bb6ff', dash: false }
+  ];
+  const jacs = [
+    { f: s => jacE(d, s), col: '#9ba7b6' },
+    { f: s => jacS(d, s), col: '#ff9f45' },
+    { f: s => jacH(d, s), col: '#6bb6ff' }
+  ];
+  let yMax = 0;
+  for (let i = 0; i <= 200; i++) {
+    const s = sMax * i / 200;
+    curves.forEach(c => { yMax = Math.max(yMax, c.f(s)); });
+    if (S.showJac) jacs.forEach(c => { yMax = Math.max(yMax, c.f(s)); });
+  }
+  yMax = Math.min(yMax * 1.10, 6);
+  const yMin = S.showJac ? -1.18 * d : -0.10 * d;
+  const X = s => L + gw * s / sMax;
+  const Y = y => T + gh * (yMax - y) / (yMax - yMin);
+
+  // 枠と目盛
+  ctx.strokeStyle = 'rgba(150,170,195,.14)'; ctx.lineWidth = 1;
+  for (let k = 0; k <= 5; k++) { const s = sMax * k / 5; ctx.beginPath(); ctx.moveTo(X(s), T); ctx.lineTo(X(s), T + gh); ctx.stroke(); }
+  const step = yMax > 3 ? 1 : (yMax > 1.4 ? 0.5 : 0.25);
+  for (let y = Math.ceil(yMin / step) * step; y <= yMax + 1e-9; y += step) {
+    ctx.beginPath(); ctx.moveTo(L, Y(y)); ctx.lineTo(L + gw, Y(y)); ctx.stroke();
+    label(ctx, L - 7, Y(y), y.toFixed(2).replace(/0$/, ''), '#7d8794', 'right', 10);
+  }
+  // Y = 0 の線
+  ctx.strokeStyle = 'rgba(255,123,123,.55)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(L + gw, Y(0)); ctx.stroke();
+  label(ctx, L + 5, Y(0) - 9, 'Y = 0 ⇔ 交わる', '#ff7b7b', 'left', 10.5);
+
+  // 共役点 s = π/2
+  if (PI / 2 <= sMax) {
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(255,159,69,.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(X(PI / 2), T); ctx.lineTo(X(PI / 2), T + gh); ctx.stroke(); ctx.restore();
+    label(ctx, X(PI / 2), T + 9, 's = πr/2', '#ff9f45', 'center', 10.5);
+  }
+  // x 目盛
+  for (let k = 0; k <= 5; k++) { const s = sMax * k / 5; label(ctx, X(s), T + gh + 11, s.toFixed(1), '#7d8794', 'center', 10); }
+  label(ctx, L + gw * 0.5, T + gh + 26, '進んだ距離 s（r 単位）', '#7d8794', 'center', 10.5);
+
+  // ヤコビ場（破線）
+  if (S.showJac) {
+    ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+    jacs.forEach(c => {
+      ctx.strokeStyle = c.col; ctx.globalAlpha = .75;
+      ctx.beginPath();
+      for (let i = 0; i <= 240; i++) { const s = sMax * i / 240; const p = [X(s), Y(clamp(c.f(s), yMin, yMax))]; i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+  // 厳密な距離（実線）
+  ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+  curves.forEach(c => {
+    ctx.strokeStyle = c.col;
+    ctx.beginPath();
+    for (let i = 0; i <= 240; i++) { const s = sMax * i / 240; const p = [X(s), Y(clamp(c.f(s), yMin, yMax))]; i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+    ctx.stroke();
+  });
+  // 現在位置
+  ctx.strokeStyle = 'rgba(214,221,230,.65)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(X(S.s), T); ctx.lineTo(X(S.s), T + gh); ctx.stroke();
+  curves.forEach(c => {
+    const y = clamp(c.f(S.s), yMin, yMax);
+    ctx.fillStyle = c.col; ctx.beginPath(); ctx.arc(X(S.s), Y(y), 4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#0e1116'; ctx.lineWidth = 1.4; ctx.stroke();
+  });
+}
+
+//------------------------------------------------- 読み取り欄
+function updateReadout() {
+  const d = S.d, s = S.s;
+  const de = distE(d, s), ds = distS(d, s), dh = distH(d, s);
+  document.getElementById('v-e').textContent = de.toFixed(3);
+  document.getElementById('v-s').textContent = ds.toFixed(3);
+  document.getElementById('v-h').textContent = dh.toFixed(3);
+
+  const we = document.getElementById('w-e'), ws = document.getElementById('w-s'), wh = document.getElementById('w-h');
+  we.className = 'verdict par'; we.textContent = 'ずっと平行 — 交わらない';
+  if (s < PI / 2 - 0.04) { ws.className = 'verdict conv'; ws.textContent = '近づいている（あと ' + (PI / 2 - s).toFixed(2) + ' r で交わる）'; }
+  else if (s <= PI / 2 + 0.04) { ws.className = 'verdict hit'; ws.textContent = '北極で交わった！（s = πr/2）'; }
+  else { ws.className = 'verdict hit'; ws.textContent = 's = πr/2 で交わり，いまは通り過ぎたところ'; }
+  wh.className = 'verdict div';
+  wh.textContent = s < 0.02 ? 'これから離れていく' : 'どんどん離れていく（' + (dh / d).toFixed(2) + ' 倍）';
+}
+
+//------------------------------------------------- 描画ループ
+let last = 0;
+function frame(t) {
+  const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
+  last = t;
+  if (S.playing) {
+    S.s = Math.min(S.sMax, S.s + dt * 0.42);
+    document.getElementById('sl-s').value = S.s;
+    document.getElementById('sl-s-v').textContent = S.s.toFixed(2) + ' r';
+    if (S.s >= S.sMax) setPlaying(false);
+    S.dirty = true;
+  }
+  if (S.dirty) {
+    S.dirty = false;
+    drawPlane(document.getElementById('cv-e'));
+    drawSphere(document.getElementById('cv-s'));
+    drawHyp(document.getElementById('cv-h'));
+    drawGraph(document.getElementById('cv-g'));
+    updateReadout();
+  }
+  requestAnimationFrame(frame);
+}
+
+//------------------------------------------------- UI
+function setPlaying(p) {
+  S.playing = p;
+  const b = document.getElementById('btn-play');
+  b.textContent = p ? '❚❚ 一時停止' : '▶ 走らせる';
+  b.classList.toggle('active', p);
+}
+const slS = document.getElementById('sl-s'), slD = document.getElementById('sl-d');
+slS.max = S.sMax;
+slS.addEventListener('input', () => {
+  S.s = parseFloat(slS.value); setPlaying(false);
+  document.getElementById('sl-s-v').textContent = S.s.toFixed(2) + ' r'; S.dirty = true;
+});
+slD.addEventListener('input', () => {
+  S.d = parseFloat(slD.value);
+  document.getElementById('sl-d-v').textContent = S.d.toFixed(2) + ' r'; S.dirty = true;
+});
+document.getElementById('btn-play').addEventListener('click', () => {
+  if (!S.playing && S.s >= S.sMax - 1e-6) { S.s = 0; slS.value = 0; }
+  setPlaying(!S.playing); S.dirty = true;
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  setPlaying(false); S.s = 0; slS.value = 0;
+  document.getElementById('sl-s-v').textContent = '0.00 r'; S.dirty = true;
+});
+document.getElementById('opt-jac').addEventListener('change', e => { S.showJac = e.target.checked; S.dirty = true; });
+document.getElementById('opt-fan').addEventListener('change', e => { S.showFan = e.target.checked; S.dirty = true; });
+document.getElementById('opt-ghost').addEventListener('change', e => { S.showGhost = e.target.checked; S.dirty = true; });
+
+// 球面のドラッグ回転
+(function () {
+  const cv = document.getElementById('cv-s');
+  let drag = false, px = 0, py = 0;
+  cv.addEventListener('pointerdown', e => { drag = true; px = e.clientX; py = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    S.yaw -= (e.clientX - px) * 0.008;
+    S.pitch = clamp(S.pitch + (e.clientY - py) * 0.008, -1.35, 1.35);
+    px = e.clientX; py = e.clientY; S.dirty = true;
+  });
+  const end = e => { drag = false; try { cv.releasePointerCapture(e.pointerId); } catch (_) {} };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+})();
+
+// キーボード
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === ' ') { e.preventDefault(); document.getElementById('btn-play').click(); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    e.preventDefault(); setPlaying(false);
+    S.s = clamp(S.s + (e.key === 'ArrowRight' ? 0.04 : -0.04), 0, S.sMax);
+    slS.value = S.s; document.getElementById('sl-s-v').textContent = S.s.toFixed(2) + ' r'; S.dirty = true;
+  }
+});
+
+window.addEventListener('resize', () => { S.dirty = true; });
+document.getElementById('sl-s-v').textContent = S.s.toFixed(2) + ' r';
+document.getElementById('sl-d-v').textContent = S.d.toFixed(2) + ' r';
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
