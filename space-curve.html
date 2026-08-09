@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>空間曲線 — 余次元2部分多様体としての Frenet 標構</title>
+<style>
+  :root {
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --border:#2a323d;
+    --text:#d6dde6; --muted:#8b97a6; --accent:#4ea1ff; --accent2:#ffb454; --good:#5ad19a;
+    --T:#ffb454; --N:#ff6b6b; --B:#4ea1ff; --H:#ffd24a;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif; }
+  #app { display:flex; height:100vh; overflow:hidden; }
+  #stage { flex:1; position:relative; min-width:0; }
+  canvas { display:block; width:100%; height:100%; background:radial-gradient(circle at 50% 42%,#131a24 0%,#0e1116 72%); cursor:grab; }
+  canvas:active { cursor:grabbing; }
+  #sidebar { width:340px; flex:0 0 340px; background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:16px 16px 40px; font-size:13px; }
+  h1 { font-size:15px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:11px; margin:0 0 12px; line-height:1.5; }
+  .nav { font-size:11px; margin:0 0 12px; }
+  .nav a { color:var(--accent); text-decoration:none; } .nav a:hover{text-decoration:underline;}
+  .group { background:var(--panel2); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px; }
+  .group h2 { font-size:12px; margin:0 0 10px; color:var(--accent); font-weight:600; }
+  .btn-row { display:flex; gap:6px; flex-wrap:wrap; }
+  button { background:#233040; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:12px; cursor:pointer; font-family:inherit; }
+  button:hover{ background:#2c3c50; } button.active{ background:var(--accent2); color:#2a1c05; border-color:var(--accent2); font-weight:600; } button.primary{ background:var(--accent); color:#05101e; border-color:var(--accent); font-weight:600; } button.primary:hover{ background:#6fb4ff; } button.wide{flex:1;}
+  .preset-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  label.row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:9px 0; }
+  label.row span.lab { color:var(--muted); flex:0 0 auto; }
+  label.row span.val { color:var(--text); font-variant-numeric:tabular-nums; min-width:56px; text-align:right; }
+  input[type=range]{ flex:1; accent-color:var(--accent); }
+  .check{ display:flex; align-items:center; gap:8px; margin:8px 0; cursor:pointer; } .check input{ accent-color:var(--accent); width:15px;height:15px; }
+  #ro{ font-variant-numeric:tabular-nums; line-height:1.7; } #ro .m{ display:flex; justify-content:space-between; gap:8px; }
+  #ro .T{color:var(--T);} #ro .N{color:var(--N);} #ro .B{color:var(--B);} #ro .H{color:var(--H);} #ro .key{color:var(--good);}
+  #status{ position:absolute; top:14px; left:16px; font-size:12px; color:var(--muted); background:rgba(14,17,22,.7); padding:6px 10px; border-radius:8px; border:1px solid var(--border); pointer-events:none; backdrop-filter:blur(4px);} #status b{color:var(--accent2);}
+  #hintbar{ position:absolute; bottom:120px; left:16px; font-size:11px; color:var(--muted); background:rgba(14,17,22,.6); padding:5px 9px; border-radius:7px; pointer-events:none;}
+  .hint{ color:var(--muted); font-size:11px; line-height:1.55; margin-top:6px; } hr.sep{border:none;border-top:1px solid var(--border);margin:10px 0;}
+  code{ background:#0e1116; padding:1px 5px; border-radius:4px; color:var(--accent2); font-size:11px;}
+  .formula{ background:#0e1116; border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:12.5px; text-align:center; margin:2px 0 4px; line-height:1.7;}
+  .legend{ font-size:11px; color:var(--muted); margin-top:6px; line-height:1.7;} .sw{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="status"></div>
+    <div id="hintbar">ドラッグで回転 / ホイールで拡大縮小</div>
+  </div>
+  <div id="sidebar">
+    <h1>空間曲線 と Frenet 標構</h1>
+    <p class="sub">空間曲線 c: I → ℝ³ を <b>1次元×余次元2 のはめ込まれた部分多様体</b>とみなし、誘導計量・法空間・第2基本形式・法接続を可視化します。</p>
+    <p class="nav">▸ <a href="https://nagajin.github.io/differential-geometry-demos/">デモ一覧</a> &nbsp;/&nbsp; <a href="tangent-space.html">曲面片と接空間</a></p>
+
+    <div class="formula">T<sub>p</sub>M = ℝ·T &nbsp;/&nbsp; T<sub>p</sub><sup>⊥</sup>M = span{N, B}<br>h(T,T) = κN = <b>H</b> &nbsp;/&nbsp; ∇<sup>⊥</sup><sub>T</sub>N = τB</div>
+
+    <div class="group">
+      <h2>曲線</h2>
+      <div class="preset-grid">
+        <button data-c="circle">円</button>
+        <button data-c="ellipse">楕円</button>
+        <button data-c="helix">ヘリックス</button>
+        <button data-c="viviani">ヴィヴィアーニ</button>
+        <button data-c="trefoil">三葉結び目</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>アニメーション</h2>
+      <div class="btn-row"><button id="play" class="primary wide">▶ 再生</button></div>
+      <label class="row"><span class="lab">パラメータ t</span><input id="t" type="range" min="0" max="1" step="0.0005" value="0.2"><span class="val" id="t-v">—</span></label>
+      <label class="row"><span class="lab">速度</span><input id="spd" type="range" min="1" max="30" step="0.5" value="10"><span class="val" id="spd-v">10</span></label>
+    </div>
+
+    <div class="group">
+      <h2>部分多様体の量（点 P で）</h2>
+      <div id="ro">
+        <div class="m"><span>パラメータ t</span><span id="ro-t">—</span></div>
+        <div class="m"><span>誘導計量から弧長 s</span><span id="ro-s">—</span></div>
+        <hr class="sep">
+        <div class="m"><span class="T">T（単位接ベクトル）</span><span class="T" id="ro-T">—</span></div>
+        <div class="m"><span class="N">N（主法線）</span><span class="N" id="ro-N">—</span></div>
+        <div class="m"><span class="B">B（従法線）</span><span class="B" id="ro-B">—</span></div>
+        <hr class="sep">
+        <div class="m"><span class="key">曲率 κ</span><span class="key" id="ro-k">—</span></div>
+        <div class="m"><span class="key">捩率 τ &nbsp;(= ∇<sup>⊥</sup><sub>T</sub> の回転速度)</span><span class="key" id="ro-tau">—</span></div>
+        <div class="m"><span class="H">h(T,T) = κN = H</span><span class="H" id="ro-H">—</span></div>
+        <div class="m"><span>形テンソル A<sub>N</sub>, A<sub>B</sub></span><span id="ro-A">—</span></div>
+      </div>
+      <div class="hint">講義の各記号と対応：T<sub>p</sub>M=ℝ·T、T<sub>p</sub><sup>⊥</sup>M=span{N,B}、h(T,T)=κN（向心方向）、H=Tr<sub>g</sub>h=h(T,T)。法接続は Frenet–Serret の <code>N'=τB</code>, <code>B'=−τN</code> ＝ <b>τ による N,B の回転</b>。</div>
+    </div>
+
+    <div class="group">
+      <h2>表示</h2>
+      <label class="check"><input type="checkbox" id="opt-frame" checked> Frenet 標構 T, N, B</label>
+      <label class="check"><input type="checkbox" id="opt-plane" checked> 法平面 T<sub>p</sub><sup>⊥</sup>M（N,B が張る平面）</label>
+      <label class="check"><input type="checkbox" id="opt-H" checked> 平均曲率ベクトル H = κN</label>
+      <label class="check"><input type="checkbox" id="opt-plot" checked> κ(t), τ(t) のプロット</label>
+      <label class="check"><input type="checkbox" id="opt-spin"> 自動回転</label>
+      <div class="legend">
+        <span class="sw" style="background:var(--T)"></span>T &nbsp; <span class="sw" style="background:var(--N)"></span>N &nbsp; <span class="sw" style="background:var(--B)"></span>B &nbsp; <span class="sw" style="background:var(--H)"></span>H
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>解説</h2>
+      <div class="hint" id="note"></div>
+      <hr class="sep">
+      <div class="hint">空間曲線は ℝ³ 内の <b>余次元2</b> のはめ込まれたリーマン部分多様体（dim M=1, dim M̃=3）。法バンドル T<sup>⊥</sup>M はランク2で、Frenet 標構の N,B がその大域切断。第2基本形式 h は T<sub>p</sub>M×T<sub>p</sub>M→T<sub>p</sub><sup>⊥</sup>M の対称双線形形式で、1次元なので本質的に1つの値 h(T,T) しかなく、これが向心加速度 κN になる。平均曲率ベクトル H=Tr<sub>g</sub>h はこの場合 H=h(T,T)=κN。形テンソル A は (A<sub>N</sub>,A<sub>B</sub>) で、A<sub>N</sub>=κ·id, A<sub>B</sub>=0（1次元基底だから乗算）。法接続 ∇<sup>⊥</sup> は <code>∇<sup>⊥</sup><sub>T</sub>N=τB, ∇<sup>⊥</sup><sub>T</sub>B=−τN</code> ＝ <b>法平面内での τ による回転</b>そのもの。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const cv=document.getElementById('cv'); const ctx=cv.getContext('2d');
+function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function nrm(a){return Math.hypot(a[0],a[1],a[2]);}
+function nz(a){const l=nrm(a)||1; return [a[0]/l,a[1]/l,a[2]/l];}
+function addv(a,b){return [a[0]+b[0],a[1]+b[1],a[2]+b[2]];}
+function scl(a,s){return [a[0]*s,a[1]*s,a[2]*s];}
+
+//---------------------------- 曲線プリセット ----------------------------
+const CURVES={
+  circle:   { label:'円', dist:4.6, t0:0, t1:2*Math.PI, periodic:true,
+    c:t=>[1.2*Math.cos(t),0,1.2*Math.sin(t)],
+    note:'平面曲線（R=1.2 の円）。κ=1/R=0.833 一定、τ=0。法接続は回転せず、N,B は曲線の全体で一定方向（B は平面の法線）。' },
+  ellipse:  { label:'楕円', dist:4.8, t0:0, t1:2*Math.PI, periodic:true,
+    c:t=>[1.5*Math.cos(t),0,0.8*Math.sin(t)],
+    note:'平面の楕円（長軸 1.5、短軸 0.8）。τ=0、κ は周期的に変化（端で最大、軸で最小）。' },
+  helix:    { label:'ヘリックス', dist:5.4, t0:-3*Math.PI, t1:3*Math.PI, periodic:false,
+    c:t=>[0.9*Math.sin(t),0.18*t,0.9*Math.cos(t)],  // 右手系で τ=+h/(R²+h²)>0
+    note:'円柱螺旋。κ=R/(R²+h²), τ=h/(R²+h²) で<b>ともに一定</b>。Frenet 標構が一様な τ で回転する典型例。' },
+  viviani:  { label:'ヴィヴィアーニ', dist:4.8, t0:-Math.PI, t1:Math.PI, periodic:true,
+    c:t=>{const R=1.2; return [R*Math.cos(t)*Math.cos(t), R*Math.sin(t)*Math.cos(t), R*Math.sin(t)];},
+    note:'ヴィヴィアーニ曲線：半径 R の球面と直径 R の円柱の交わり。8 の字状の閉曲線で κ,τ ともに変動。' },
+  trefoil:  { label:'三葉結び目', dist:6.6, t0:0, t1:2*Math.PI, periodic:true,
+    c:t=>{const a=0.45; return [a*(Math.sin(t)+2*Math.sin(2*t)), a*(-Math.sin(3*t)), a*(Math.cos(t)-2*Math.cos(2*t))];},
+    note:'三葉結び目。閉じた結ばれた曲線で、κ と τ がともに大きく変動する代表例。' },
+};
+let CV=CURVES.circle;
+const cT=(t)=>CV.c(t);
+
+//---------------------------- 数値微分・Frenet ----------------------------
+const dh=1e-3;
+function der(c,t,n){
+  if(n===1){ const a=c(t+dh),b=c(t-dh); return [(a[0]-b[0])/(2*dh),(a[1]-b[1])/(2*dh),(a[2]-b[2])/(2*dh)]; }
+  if(n===2){ const a=c(t+dh),b=c(t),d=c(t-dh); return [(a[0]-2*b[0]+d[0])/(dh*dh),(a[1]-2*b[1]+d[1])/(dh*dh),(a[2]-2*b[2]+d[2])/(dh*dh)]; }
+  if(n===3){ const h=2*dh; const a=c(t+h),b=c(t-h),c1=c(t+2*h),d=c(t-2*h);
+    // 中心差分の標準公式: f'''(t) ≈ (f(t+2h) − 2f(t+h) + 2f(t−h) − f(t−2h)) / (2h³)
+    return [(c1[0]-2*a[0]+2*b[0]-d[0])/(2*h*h*h),(c1[1]-2*a[1]+2*b[1]-d[1])/(2*h*h*h),(c1[2]-2*a[2]+2*b[2]-d[2])/(2*h*h*h)]; }
+}
+function frenetAt(t){
+  const v=der(cT,t,1), a=der(cT,t,2), j=der(cT,t,3);
+  const sp=nrm(v); const T=nz(v);
+  const va=cross(v,a); const vaN=nrm(va);
+  const k=(sp>1e-9)? vaN/(sp*sp*sp) : 0;
+  const tau=(vaN>1e-9)? dot(va,j)/(vaN*vaN) : 0;
+  // 主法線 N: a - (a·T)T を正規化（弧長微分で T' に比例）
+  const aT=dot(a,T); const ap=[a[0]-aT*T[0],a[1]-aT*T[1],a[2]-aT*T[2]];
+  let N=nz(ap); if(!isFinite(N[0])) N=[0,1,0];
+  const B=nz(cross(T,N));
+  return {p:cT(t), T, N, B, k, tau, speed:sp};
+}
+
+//---------------------------- サンプリング ----------------------------
+let SAMPLES=[]; let arcLen=0; let kMax=1, tauMax=1;
+function sampleCurve(){
+  const NS=420; SAMPLES=new Array(NS+1); arcLen=0; kMax=1e-6; tauMax=1e-6;
+  const tt=CV.t0, dt=(CV.t1-CV.t0)/NS;
+  let s=0, prev=null;
+  for(let i=0;i<=NS;i++){
+    const t=tt+dt*i; const fr=frenetAt(t);
+    if(prev) s += Math.hypot(fr.p[0]-prev[0],fr.p[1]-prev[1],fr.p[2]-prev[2]);
+    SAMPLES[i]={t, p:fr.p, T:fr.T, N:fr.N, B:fr.B, k:fr.k, tau:fr.tau, s};
+    if(Math.abs(fr.k)>kMax)kMax=Math.abs(fr.k);
+    if(Math.abs(fr.tau)>tauMax)tauMax=Math.abs(fr.tau);
+    prev=fr.p;
+  }
+  arcLen=s;
+}
+
+//---------------------------- 状態 ----------------------------
+let S={ tNorm:0.2, playing:false, speed:10, showFrame:true, showPlane:true, showH:true, showPlot:true, spin:false,
+  cam:{az:0.7, el:0.35, dist:4.6, focal:0} };
+
+//---------------------------- ビュー ----------------------------
+const PLOT_H=110;
+function resize(){ const r=cv.parentElement.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  cv.width=Math.floor(r.width*dpr); cv.height=Math.floor(r.height*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); S.cam.focal=Math.min(r.width,r.height)*0.62; draw(); }
+function rotate(x,y,z){ const ca=Math.cos(S.cam.az),sa=Math.sin(S.cam.az),ce=Math.cos(S.cam.el),se=Math.sin(S.cam.el);
+  const x1=x*ca+z*sa, z1=-x*sa+z*ca, y1=y; return [x1, y1*ce-z1*se, y1*se+z1*ce]; }
+function proj(p,r){ const rp=rotate(p[0],p[1],p[2]); const d=S.cam.dist-rp[2]; const hh=S.showPlot?PLOT_H:0;
+  return [r.width/2+S.cam.focal*rp[0]/d, (r.height-hh)/2-S.cam.focal*rp[1]/d, rp[2]]; }
+
+//---------------------------- 描画 ----------------------------
+function draw(){
+  const r=cv.parentElement.getBoundingClientRect(); ctx.clearRect(0,0,r.width,r.height);
+  if(SAMPLES.length===0) return;  // 初期化中（SAMPLES 未充填）には何も描かない
+  drawCurve(r); if(S.showPlane) drawNormalPlane(r); if(S.showFrame||S.showH) drawFrameAndH(r); drawPointP(r);
+  if(S.showPlot) drawPlots(r);
+  updateRO();
+}
+function drawCurve(r){
+  ctx.lineWidth=2; ctx.strokeStyle='rgba(200,210,225,0.9)';
+  ctx.beginPath();
+  for(let i=0;i<SAMPLES.length;i++){ const sp=proj(SAMPLES[i].p,r); i?ctx.lineTo(sp[0],sp[1]):ctx.moveTo(sp[0],sp[1]); }
+  if(CV.periodic){ const sp=proj(SAMPLES[0].p,r); ctx.lineTo(sp[0],sp[1]); }
+  ctx.stroke();
+}
+function currentSample(){ const i=Math.round(S.tNorm*(SAMPLES.length-1)); return SAMPLES[i]; }
+
+function drawNormalPlane(r){
+  const f=currentSample(); const radius=0.55;
+  const M=42; const pts=[];
+  for(let k=0;k<=M;k++){ const a=2*Math.PI*k/M;
+    const p=addv(f.p, addv(scl(f.N, radius*Math.cos(a)), scl(f.B, radius*Math.sin(a))));
+    pts.push(proj(p,r)); }
+  ctx.beginPath(); for(let i=0;i<pts.length;i++){ i?ctx.lineTo(pts[i][0],pts[i][1]):ctx.moveTo(pts[i][0],pts[i][1]); } ctx.closePath();
+  ctx.fillStyle='rgba(120,170,230,0.10)'; ctx.fill(); ctx.strokeStyle='rgba(120,170,230,0.45)'; ctx.lineWidth=1; ctx.stroke();
+  // N, B 軸を法平面内で薄く
+  function planeAxis(dir,col){ const a=proj(addv(f.p, scl(dir, radius)),r), b=proj(addv(f.p, scl(dir, -radius)),r);
+    ctx.strokeStyle=col; ctx.lineWidth=0.6; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); }
+  planeAxis(f.N,'rgba(255,107,107,0.4)'); planeAxis(f.B,'rgba(78,161,255,0.4)');
+}
+
+function drawFrameAndH(r){
+  const f=currentSample(); const L=0.5;
+  function vec(v,len,col,w){ const a=proj(f.p,r), b=proj(addv(f.p,scl(v,len)),r);
+    ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w||2.6; arrow(a[0],a[1],b[0],b[1],8); }
+  if(S.showFrame){ vec(f.T,L,'#ffb454'); vec(f.N,L,'#ff6b6b'); vec(f.B,L,'#4ea1ff'); }
+  if(S.showH){ const Hlen=Math.min(0.8, f.k*0.5); vec(f.N, Hlen, '#ffd24a', 3); }
+}
+function drawPointP(r){
+  const f=currentSample(); const sp=proj(f.p,r);
+  ctx.beginPath(); ctx.arc(sp[0],sp[1],5,0,2*Math.PI); ctx.fillStyle='#fff'; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#1c232d'; ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='bold 13px sans-serif'; ctx.fillText('P', sp[0]+9, sp[1]-7);
+}
+function arrow(x1,y1,x2,y2,ah){ ah=ah||5; const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy); ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); if(len<2)return; const ux=dx/len,uy=dy/len;
+  ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-ah*ux-ah*0.5*uy,y2-ah*uy+ah*0.5*ux); ctx.lineTo(x2-ah*ux+ah*0.5*uy,y2-ah*uy-ah*0.5*ux); ctx.closePath(); ctx.fill(); }
+
+//---------------------------- κ(t), τ(t) プロット ----------------------------
+function drawPlots(r){
+  const W=r.width, y0=r.height-PLOT_H+10; const PW=W-32, PX=16; const halfH=(PLOT_H-30)/2;
+  ctx.fillStyle='rgba(14,17,22,0.55)'; ctx.fillRect(0,r.height-PLOT_H,W,PLOT_H);
+  // κ
+  drawCurvePlot(PX,y0,PW,halfH,'κ(t)', 'var(--good)', s=>s.k, kMax);
+  // τ
+  drawCurvePlot(PX,y0+halfH+8,PW,halfH,'τ(t)', 'var(--accent2)', s=>s.tau, Math.max(0.3,tauMax));
+  // 現在の t
+  const xc=PX + (S.tNorm)*PW;
+  ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(xc, y0-2); ctx.lineTo(xc, y0+2*halfH+8); ctx.stroke();
+}
+function drawCurvePlot(X,Y,W,H,label,col,getVal,max){
+  // 0 line
+  ctx.strokeStyle='rgba(255,255,255,0.15)'; ctx.lineWidth=1;
+  const ym=Y+H/2;
+  ctx.beginPath(); ctx.moveTo(X,ym); ctx.lineTo(X+W,ym); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.font='10px sans-serif'; ctx.fillText(label, X+4, Y+10);
+  // ラベル
+  // 値スケール
+  ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue(col.slice(4,-1).trim())||col;
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  for(let i=0;i<SAMPLES.length;i++){
+    const x=X + (i/(SAMPLES.length-1))*W;
+    const v=getVal(SAMPLES[i]); const y=ym - (v/max)*(H/2);
+    i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  }
+  ctx.stroke();
+}
+
+//---------------------------- 読み出し ----------------------------
+const f3=v=>'('+v[0].toFixed(2)+', '+v[1].toFixed(2)+', '+v[2].toFixed(2)+')';
+function updateRO(){ const f=currentSample(); const id=x=>document.getElementById(x);
+  id('ro-t').textContent=f.t.toFixed(3); id('ro-s').textContent=f.s.toFixed(3)+' / '+arcLen.toFixed(3);
+  id('ro-T').textContent=f3(f.T); id('ro-N').textContent=f3(f.N); id('ro-B').textContent=f3(f.B);
+  id('ro-k').textContent=f.k.toFixed(3); id('ro-tau').textContent=f.tau.toFixed(3);
+  id('ro-H').textContent='κ='+f.k.toFixed(3)+', 向き=N';
+  id('ro-A').textContent='A_N=κ·id ='+f.k.toFixed(3)+',  A_B=0';
+  id('t-v').textContent=f.t.toFixed(3);
+  document.getElementById('status').innerHTML='曲線: <b>'+CV.label+'</b> &nbsp; t=<b>'+f.t.toFixed(2)+'</b>  κ=<b>'+f.k.toFixed(2)+'</b>  τ=<b>'+f.tau.toFixed(2)+'</b>';
+}
+
+//---------------------------- 操作 ----------------------------
+let dragging=false,lastX=0,lastY=0;
+cv.addEventListener('pointerdown',e=>{ dragging=true;lastX=e.clientX;lastY=e.clientY; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove',e=>{ if(!dragging)return; S.cam.az+=(e.clientX-lastX)*0.008; S.cam.el+=(e.clientY-lastY)*0.008; S.cam.el=Math.max(-1.45,Math.min(1.45,S.cam.el)); lastX=e.clientX;lastY=e.clientY; draw(); });
+cv.addEventListener('pointerup',()=>{ dragging=false; });
+cv.addEventListener('wheel',e=>{ e.preventDefault(); S.cam.dist*=Math.exp(e.deltaY*0.0012); S.cam.dist=Math.max(2.6,Math.min(14,S.cam.dist)); draw(); },{passive:false});
+
+//---------------------------- ロード・UI ----------------------------
+function loadCurve(key){ CV=CURVES[key]; sampleCurve(); S.tNorm=0.2; S.cam.dist=CV.dist; document.getElementById('note').innerHTML=CV.note; document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('active',b.dataset.c===key)); draw(); }
+function setPlay(on){ S.playing=on; const b=document.getElementById('play'); b.textContent=on?'⏸ 一時停止':'▶ 再生'; b.classList.toggle('active',on); }
+function bindUI(){
+  document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>loadCurve(b.dataset.c)));
+  document.getElementById('play').addEventListener('click',()=>setPlay(!S.playing));
+  const tt=document.getElementById('t'); tt.addEventListener('input',()=>{ setPlay(false); S.tNorm=parseFloat(tt.value); draw(); });
+  const spd=document.getElementById('spd'); spd.addEventListener('input',()=>{ S.speed=parseFloat(spd.value); document.getElementById('spd-v').textContent=S.speed.toFixed(1); });
+  document.getElementById('opt-frame').addEventListener('change',e=>{ S.showFrame=e.target.checked; draw(); });
+  document.getElementById('opt-plane').addEventListener('change',e=>{ S.showPlane=e.target.checked; draw(); });
+  document.getElementById('opt-H').addEventListener('change',e=>{ S.showH=e.target.checked; draw(); });
+  document.getElementById('opt-plot').addEventListener('change',e=>{ S.showPlot=e.target.checked; draw(); });
+  document.getElementById('opt-spin').addEventListener('change',e=>{ S.spin=e.target.checked; });
+  window.addEventListener('resize',resize);
+}
+let last=performance.now();
+function frame(now){ const dt=Math.min(0.05,(now-last)/1000); last=now; let need=false;
+  if(S.playing){ S.tNorm += (S.speed*0.01)*dt; if(S.tNorm>1){ S.tNorm = CV.periodic ? (S.tNorm%1) : 1; if(!CV.periodic && S.tNorm>=1) setPlay(false); } document.getElementById('t').value=S.tNorm; need=true; }
+  if(S.spin && !dragging){ S.cam.az+=0.004; need=true; }
+  if(need) draw(); requestAnimationFrame(frame);
+}
+bindUI(); loadCurve('helix'); resize(); requestAnimationFrame(frame);  // SAMPLES を resize/draw より先に充填
+</script>
+</body>
+</html>
